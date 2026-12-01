@@ -1,0 +1,197 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Health Dashboard — Моя карта питания</title><style>
+:root{--ink:#20352c;--green:#28674c;--bg:#f6f7f5;--line:#e1e6e1;--sub:#66746a}
+*{box-sizing:border-box}body{font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);margin:0}main{max-width:860px;margin:auto;padding:16px 14px 90px}
+h1{font-size:27px;margin:0}h2{font-size:20px;margin:0 0 12px}h3{font-size:17px;margin:0 0 8px}
+header{background:#193e30;color:white;padding:22px;border-radius:18px}header p{margin:5px 0;color:#d4e4d8}
+nav{display:flex;gap:8px;margin:14px 0;overflow:auto}button,input,select,textarea{font:inherit}button{background:white;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;color:var(--ink)}button.active,button.primary{background:var(--green);color:white;border-color:var(--green)}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.space{justify-content:space-between}.muted{color:var(--sub);font-size:13px}.small{font-size:12px}.field{width:100%;padding:10px;border:1px solid #d5dfd6;border-radius:9px;background:white;color:var(--ink)}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}.meal{border-top:1px solid var(--line);padding:15px 0}.meal:first-child{border-top:0}.time{font-weight:750;color:var(--green)}.tip{padding:10px;border-radius:10px;background:#eff5ef;margin:9px 0;font-size:13px}.warn{background:#fff1df}.danger{background:#ffeded}.tag{background:#e8f1e9;padding:4px 9px;border-radius:20px;font-size:12px}.slot{margin:8px 0}.slotline{display:flex;gap:7px;align-items:center}.slotline select{flex:1;min-width:0}.slotline input{width:20px;height:20px;accent-color:var(--green)}details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:650}section[hidden]{display:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.stat{background:#f1f5f0;padding:12px;border-radius:12px}.stat strong{font-size:20px;display:block}input[type=checkbox]{accent-color:var(--green)}a{color:var(--green)}textarea{min-height:75px}
+.mealactions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 6px}.mealactions button{font-weight:750;padding:13px;border:1px solid #b8cdbb}.mealactions button:first-child{background:#e8f4e9}.mealactions button.primary{background:#28674c;color:#fff}.meal{border-top:0;border:1px solid #dfe7df;border-radius:14px;padding:15px;margin:13px 0}.slot .muted{margin:5px 0}.slot a{font-weight:650} .drinkarea{margin-top:12px;padding:12px;background:#f2f7f3;border:1px solid #dfe9e1;border-radius:12px}.drinktitle{font-weight:700;font-size:13px}.drinkarea .row label{display:flex;align-items:center;gap:6px;color:#294a36}.drinkarea input[type=checkbox]{width:17px;height:17px}.drinkarea details{margin-top:7px}.drinkarea summary{font-size:13px}
+.recipe-card{border:1px solid #dfe7df;border-radius:12px;padding:13px;margin:9px 0;background:#f8faf8}.recipe-card summary{cursor:pointer;font-weight:650}.recipe-text{white-space:pre-line;line-height:1.7}.mealactions button{min-height:44px}.drink-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:9px 0}.drinkarea .drink-check{display:flex;align-items:center;gap:7px;background:white;border:1px solid #e0e8e1;border-radius:9px;padding:8px;font-size:13px;color:#294a36;margin:0}.drinkarea .drink-check input{flex-shrink:0}
+</style><style>
+/* Возвращён визуальный язык предыдущей карты: широкая шапка, мягкие карточки и зелёные акценты. */
+:root{--ink:#20352c;--green:#22664b;--bg:#f4f6f3;--line:#dce4dd;--sub:#69766e}
+body{font:15px/1.48 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg)}
+main{max-width:1120px;padding:16px 14px 90px}
+header{background:#193e30;padding:23px;border-radius:20px;box-shadow:0 10px 24px rgba(20,54,38,.10)}
+h1{font-size:clamp(25px,5vw,36px)}header p{color:#d7e9dd;font-size:14px}
+nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weight:650;border-radius:10px}
+.panel{padding:18px;border-radius:16px}.meal{border:1px solid #dce4dd;background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 3px 12px rgba(24,53,35,.035)}
+.meal>.row:first-child{padding-bottom:10px;border-bottom:1px solid #e8eee8;margin-bottom:12px}.time{font-size:20px;font-weight:800;color:#22664b}
+.field{min-height:44px;border-radius:10px}.slot{margin:12px 0}.slot>label{font-weight:650;color:#385748}
+.slotline{gap:10px}.slotline select{background:#fafcf9}.slotline input[type=checkbox]{width:21px;height:21px}
+.tip{background:#eaf3ec;border-left:4px solid #337958;padding:11px 13px;border-radius:10px}.tip.danger{background:#fff0eb;border-left-color:#be5b3e}
+.mealactions{margin-top:16px;padding-top:13px;border-top:1px solid #e5ebe5;gap:10px}.mealactions button{min-height:48px;border-radius:11px;font-size:15px}.mealactions button:first-child{background:#eaf4ed;color:#22583d}.mealactions button.primary{background:#22664b;color:white}
+.stat{background:#f0f5f0;border:1px solid #e0e9e1;border-radius:13px}.stat strong{font-size:23px}
+.tag{background:#e8f0ea;color:#204e38;font-weight:650}
+@media(max-width:600px){main{padding:10px 10px 80px}header{padding:20px 17px}.meal{padding:14px}.mealactions{grid-template-columns:1fr 1fr}.mealactions button{font-size:14px;padding:11px 6px}nav button{padding:9px 13px}}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js" integrity="sha384-sswy/fskVqlKgAPomlHiO13oYoOHIdx4y/lsMDp/rQ3loCXIcRpV4U4rp2TVCqKj" crossorigin="anonymous" defer></script>
+<style>
+.cloud-panel{background:#fff;border:1px solid #dfe7df;border-radius:15px;padding:14px;margin:12px 0}
+.cloud-panel input{width:100%;padding:10px;border:1px solid #cdd9cf;border-radius:9px;margin:5px 0}
+.cloud-panel button{margin:4px 4px 4px 0}
+.cloud-panel [hidden]{display:none}
+.cloud-state{font-size:13px;color:#496452;margin-top:8px}
+#dashboard-date[hidden], #dashboard[hidden]{display:none}
+</style></head><body><main>
+<header><h1>Моя карта питания</h1><p>Ежедневный план · блюда по приёмам · подсказки · дневник</p><div class="row" id="dashboard-date" hidden><label style="color:white">Дата <input id="date" type="date" onchange="setDate(this.value)"></label><span class="tag" id="profile-weight"></span></div></header>
+<section class="cloud-panel" id="cloud-panel">
+<h3>Синхронизация iPhone и ПК</h3>
+<form id="cloud-login" hidden>
+<label for="cloud-email">Почта для входа</label>
+<input id="cloud-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+<button id="cloud-connect" type="submit">Получить письмо для входа</button>
+</form>
+<form id="cloud-code" hidden>
+<label for="cloud-otp">Код из письма</label>
+<input id="cloud-otp" inputmode="numeric" pattern="[0-9]{6,10}" autocomplete="one-time-code" required>
+<button type="submit">Войти по коду</button>
+</form>
+<div class="cloud-state" id="cloud-state" role="status">Подключаю дневник…</div>
+<button id="cloud-signout" type="button" hidden>Выйти</button>
+<details>
+<summary>Перенос и резервная копия</summary>
+<button id="cloud-export" type="button">Скачать записи (.json)</button>
+<button id="cloud-import-local" type="button" hidden>Перенести записи из этого браузера</button>
+<label for="cloud-import-file">Загрузить резервную копию (.json)</label>
+<input id="cloud-import-file" type="file" accept=".json,application/json">
+<div class="cloud-state" id="cloud-import-state" role="status"></div>
+</details>
+</section><div id="dashboard" hidden><nav><button class="active" data-tab="today" onclick="tab('today')">Сегодня</button><button data-tab="week" onclick="tab('week')">Неделя</button><button data-tab="recipes" onclick="tab('recipes')">Рецепты</button><button data-tab="catalog" onclick="tab('catalog')">Все блюда</button><button data-tab="report" onclick="tab('report')">Отчёт</button></nav>
+<section id="today"><div class="panel"><div class="row space"><h2>План на день</h2><select id="type" onchange="setType(this.value)" style="padding:9px;border-radius:9px"><option value="Обычный">Обычный</option><option value="Бокс">Бокс</option></select></div>
+<div id="macro"></div><div class="tip">Выбирай блюда по отдельности: <b>основное + салат</b>. Если в плане диетолога к конкретному блюду нужен ещё белок, подсказка появится прямо под ним.</div>
+<label class="row" style="color:var(--ink)"><input id="water" type="checkbox" onchange="setWater(this.checked)"> <span id="water-hint"></span></label>
+<div class="tip"><b>Как отмечать:</b> сначала выбери блюда, затем нажми «Поел» или «Пропустил» внизу карточки приёма пищи. Галочки у воды и чая означают только, что ты их пил; калории они не рассчитывают.</div><div id="meals"></div></div><div class="panel"><h3>Вечерний контроль</h3><div class="grid"><div><label>Голод вечером (0–10)</label><select class="field" id="hunger" onchange="saveField('hunger',this.value)"></select></div><div><label>Вес, кг</label><input class="field" id="weight" type="number" step=".1" onchange="saveField('weight',this.value)"></div></div><label>Заметка: переедание, сон, никотин, самочувствие</label><textarea class="field" id="note" maxlength="8000" oninput="saveField('note',this.value)"></textarea></div></section>
+<section id="week" hidden><div class="panel"><h2>Неделя без перегруза</h2><p class="muted">Бокс отмечай сам в нужный день. Для редактирования еды нажми на дату — откроется её план.</p><div id="weekList"></div></div></section>
+<section id="recipes" hidden><div class="panel"><h2>Рецепты диетолога</h2><p class="muted">Ингредиенты и приготовление из исходного плана. Раскрой нужный рецепт.</p><div id="recipesList"></div></div></section><section id="catalog" hidden><div class="panel"><h2>Справочник блюд</h2><p class="muted">Все позиции из двух документов. Справочник не нужен для ежедневной отметки — блюда выбираются прямо в плане.</p><input class="field" id="search" placeholder="Поиск по названию" oninput="catalog()"><label>Раздел</label><select class="field" id="cat" onchange="catalog()"></select><div id="catalogList"></div></div></section>
+<section id="report" hidden><div class="panel"><h2>Недельный отчёт</h2><p class="muted">Скопируй и отправь мне в чат в воскресенье. Автоматического доступа к данным браузера у меня нет.</p><button class="primary" onclick="copyReport()">Скопировать отчёт</button><button onclick="downloadReport()">Скачать .txt</button><pre id="reportText" style="white-space:pre-wrap;font-size:12px;line-height:1.55"></pre></div></section>
+<p class="muted">КБЖУ — ориентиры из плана. Проверяй состав готовых блюд и предупреждения об аллергенах.</p>
+</div></main><script src="./diary.js"></script><script>
+let items=[], recipes=[], plans={}, macros={}, half=[], full=[], allergen=/(?!)/;
+let planRules=[], guides={}, extras={};
+function showDashboardPlan(plan){
+ const visible=!!plan;
+ document.getElementById('dashboard').hidden=!visible;
+ document.getElementById('dashboard-date').hidden=!visible;
+ items=plan?.items??[];
+ recipes=plan?.recipes??[];
+ plans=plan?.plans??{};
+ macros=plan?.macros??{};
+ half=(plan?.half??[]).map(pattern=>new RegExp(pattern,'i'));
+ full=(plan?.full??[]).map(pattern=>new RegExp(pattern,'i'));
+ allergen=new RegExp(plan?.allergen??'(?!)','i');
+ planRules=(plan?.rules??[]).map(([pattern,hint])=>[new RegExp(pattern,'i'),hint]);
+ guides=plan?.guides??{};
+ extras=plan?.extras??{};
+ document.getElementById('profile-weight').textContent=plan?.weightLabel??'';
+ document.getElementById('water-hint').textContent=extras.water??'';
+ if(!visible){
+  for(const id of ['meals','macro','weekList','recipesList','catalogList','reportText'])document.getElementById(id).replaceChildren();
+  for(const id of ['note','weight','search','cat'])document.getElementById(id).value='';
+  return;
+ }
+ document.getElementById('cat').innerHTML='<option value="">Все категории</option>'+Array.from(new Set(items.map(x=>x.category))).sort().map(x=>'<option>'+esc(x)+'</option>').join('');
+ tab('today');
+ render();
+}
+let date=iso(new Date());
+function dFor(k){
+ const d=diary.day(k);
+ return {...d,type:Object.hasOwn(plans,d.type)?d.type:'Обычный',chosen:d.chosen??{},checks:d.checks??{},hunger:d.hunger??'0'};
+}
+function day(){return dFor(date)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setDate(v){if(v){date=v;render()}else document.getElementById('date').value=date}
+function change(path,value){diary.change(date,path,value)}
+function setType(v){change('type',v);render()}
+function setWater(v){change('water',v)}
+function saveField(k,v){change(k,v)}
+function choose(j,slot,v){change('chosen.'+j+':'+slot,v);render()}
+function mark(j,slot,v){change('checks.'+j+':'+slot,v)}
+function statusMeal(j,v){change('status.'+j,day().status?.[j]===v?'':v);render()}
+function tab(t){for(const x of ['today','week','recipes','catalog','report']){document.getElementById(x).hidden=x!==t;document.querySelector('[data-tab='+x+']').classList.toggle('active',x===t)}if(t==='week')week();if(t==='recipes')showRecipes();if(t==='catalog')catalog();if(t==='report')report()}
+function mealOptions(label,slot){
+ if(slot==='snackProtein')return [
+ {name:'Порция сывороточного протеина',shop:'По плану диетолога'},
+ {name:'Протеиновый батончик',shop:'По плану диетолога'},
+ {name:'Вяленое мясо',shop:'По плану диетолога'}
+ ];
+ if(slot==='main2')slot='main';
+ if(label.startsWith('Коктейль'))return recipes.filter(x=>x.category==='Коктейль'&&x.name.toLowerCase().includes(label.includes('до')?'до':'после')).map(x=>({name:x.name,shop:'Рецепт'}));
+ let cats=slot==='main'?(label==='Завтрак'?['Завтрак']:label==='Перекус'?['Перекус','Коктейль']:['Обед','Ужин','Гарнир / продукт','Мясо и птица','Рыба и морепродукты']):({salad:['Салаты'],protein:['Мясо и птица','Рыба и морепродукты','Дополнение'],soup:['Супы'],dessert:['Десерт'],drink:['Напитки']})[slot];
+ return items.filter(x=>cats.includes(x.category)).sort((a,b)=>a.shop.localeCompare(b.shop,'ru')||a.name.localeCompare(b.name,'ru'));
+}
+function rule(name,label,slot){
+ if(!name)return '';
+ let t=[];
+ if(slot==='main'&&(label==='Обед'||label==='Ужин')){
+  if(half.some(r=>r.test(name)))t.push('Добавь ½ порции отдельного белкового блюда из раздела «Мясо и рыба».');
+  else if(full.some(r=>r.test(name)))t.push('Это гарнир: добавь отдельное белковое блюдо.');
+  for(const [pattern,hint] of planRules){
+   const text=typeof hint==='string'?hint:hint[label];
+   if(text&&pattern.test(name))t.push(text);
+  }
+ }
+ if(slot==='dessert')t.push('По плану диетолога десерт добавляется к отдельным вариантам завтрака. Проверяй указанную порцию; для обеда и ужина отдельная порция десерта не предусмотрена.');
+ if(allergen.test(name))t.push('⚠ Возможный аллерген: проверь состав. При подтверждённой аллергии исключи.');
+ return t.join(' ');
+}
+function slotHtml(j,label,slot,title,required=false){
+ const value=day().chosen[j+':'+slot]||'',opts=mealOptions(label,slot);
+ const o=opts.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===value?'selected':'')+'>'+esc(x.name)+' · '+esc(x.shop)+'</option>').join('');
+ const hint=rule(value,label,slot);const selected=items.find(x=>x.name===value);const link=selected?.url?'<a target="_blank" rel="noopener" href="'+esc(selected.url)+'">Открыть товар в '+esc(selected.shop)+'</a>':'';
+ return '<div class="slot"><label>'+title+(required?' · выбрать':' · по желанию')+'</label><div class="slotline"><select class="field" onchange="choose('+j+',\''+slot+'\',this.value)"><option value="">Не выбрано</option>'+o+'</select></div>'+(hint?'<div class="tip '+(allergen.test(value)?'danger':'')+'">'+esc(hint)+'</div>':'')+(value?'<div class="muted">'+(selected?esc(selected.shop):'Рецепт')+' · '+(link||'Ссылки на товар нет')+'</div>':'')+'</div>';
+}
+function drinkHtml(j){
+ const d=day(),v=d.drinks?.[j]||{};
+ const drinks=[['water','Вода'],['tea','Чай без сахара'],['coffee','Кофе'],['cocoa','Какао на молоке'],['kombucha','Комбуча']];
+ const checks=drinks.map(([key,label])=>'<label class="drink-check"><input type="checkbox" '+(v[key]?'checked':'')+' onchange="setDrink('+j+',\''+key+'\',this.checked)"> '+label+'</label>').join('');
+ return '<div class="drinkarea"><div class="drinktitle">Что пил во время приёма пищи</div><div class="drink-checks">'+checks+'</div><div class="muted">Какао на молоке, кофе с добавками и комбуча могут содержать калории и сахар. Пока это отметки напитков, а не автоматический расчёт КБЖУ.</div></div>';
+}
+function setDrink(j,k,v){change('drinks.'+j+'.'+k,v)}
+function mealHtml(x,j){
+ const [time,label,kcal]=x;
+ let guide=guides[day().type]?.[label]??guides[day().type]?.Коктейль??'';
+ let body='<div class="tip">'+guide+'</div>'+slotHtml(j,label,'main',label.startsWith('Коктейль')?'Коктейль':'Основное блюдо',true);if(label==='Завтрак'||label==='Обед')body+=slotHtml(j,label,'main2','Дополнительное блюдо по плану (если предусмотрено)');
+ if(label==='Обед'||label==='Ужин'){
+ body+=slotHtml(j,label,'salad','Салат',true);
+ const v=day().chosen[j+':main']||'';
+ if(label==='Обед')body+=slotHtml(j,label,'protein',full.some(r=>r.test(v))?'Белковое блюдо — полная порция':'Белковое блюдо — ½ порции',true);
+ else if(half.some(r=>r.test(v))||full.some(r=>r.test(v)))body+='<div class="tip"><b>'+(full.some(r=>r.test(v))?'К этому гарниру нужна полная порция мяса или рыбы.':'К этому блюду нужна ½ порции мяса или рыбы.')+'</b> Выбери дополнение ниже.</div>'+slotHtml(j,label,'protein',full.some(r=>r.test(v))?'Белковое блюдо — полная порция':'Белковое блюдо — ½ порции',true); else if(v)body+='<div class="tip"><b>Дополнительное мясо не требуется по указанному правилу.</b> Достаточно основного блюда и предусмотренного салата или супа.</div>'; 
+ body+='<details><summary>Дополнительно: суп или белок</summary>';
+ 
+ body+=slotHtml(j,label,'soup','Суп')+'</details>'+drinkHtml(j);
+ }else if(label==='Завтрак')body+='<details><summary>Десерт к завтраку — только если указан в плане</summary>'+slotHtml(j,label,'dessert','Десерт')+'<div class="tip">'+esc(extras.breakfast)+'</div></details>'+drinkHtml(j);
+ else if(label==='Перекус')body+=(/милкшейк|коктейль/i.test(day().chosen[j+':main']||'')?'':slotHtml(j,label,'snackProtein','Дополнение: протеин / батончик / вяленое мясо'))+'<div class="tip">'+esc(extras.snack)+'</div>'+drinkHtml(j);
+ if(label==='Перекус')body+='<div class="tip">'+esc(extras.snackPrompt)+'</div>';
+ if(label.startsWith('Коктейль'))body+=drinkHtml(j);
+ if(label.startsWith('Коктейль')){let r=recipes.find(z=>z.name===day().chosen[j+':main']);if(r)body+='<div class="tip">'+esc(r.recipe)+'</div>'}
+ let status=(day().status||{})[j]||'';return '<div class="meal"><div class="row space"><span><span class="time">'+esc(time)+'</span> · <b>'+esc(label)+'</b></span><span class="muted">~'+esc(kcal)+' ккал по плану</span></div>'+body+'<div class="mealactions"><button class="'+(status==='ate'?'primary':'')+'" onclick="statusMeal('+j+',\'ate\')">✓ Поел</button><button class="'+(status==='skip'?'primary':'')+'" onclick="statusMeal('+j+',\'skip\')">Пропустил</button></div><div class="muted">'+(status==='ate'?'Приём пищи завершён':status==='skip'?'Приём пропущен':'Пока не отмечено')+'</div></div>';
+}
+function render(){
+ if(document.getElementById('dashboard').hidden)return;
+ const d=day();document.getElementById('date').value=date;document.getElementById('type').value=d.type;
+ const m=macros[d.type];document.getElementById('macro').innerHTML='<div class="grid">'+[['Калории',m[0]+' ккал'],['Белки',m[1]+' г'],['Жиры',m[2]+' г'],['Углеводы',m[3]+' г']].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div>';
+ document.getElementById('water').checked=!!d.water;document.getElementById('meals').innerHTML=plans[d.type].map(mealHtml).join('');
+ document.getElementById('hunger').innerHTML=Array.from({length:11},(_,i)=>'<option '+(String(d.hunger)===String(i)?'selected':'')+'>'+i+'</option>').join('');
+ for(const field of ['weight','note']){
+  const input=document.getElementById(field);
+  if(document.activeElement!==input)input.value=d[field]??'';
+ }
+}
+function monday(k){const d=new Date(k+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function week(){let start=monday(date);document.getElementById('weekList').innerHTML=Array.from({length:7},(_,i)=>{let dt=new Date(start);dt.setDate(dt.getDate()+i);let k=iso(dt),d=dFor(k),p=plans[d.type],done=p.filter((x,j)=>(d.status||{})[j]==='ate').length;return '<div class="meal"><div class="row space"><b>'+dt.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})+'</b><span class="muted">'+d.type+' · '+done+'/'+p.length+' отмечено</span><button onclick="setDate(\''+k+'\');tab(\'today\')">Открыть</button></div></div>'}).join('')}
+function showRecipes(){
+ const list=document.getElementById('recipesList');
+ list.innerHTML=recipes.map((r,i)=>'<details class="recipe-card"><summary>'+esc(r.name)+' <span class="muted">'+esc(r.kcal||'')+'</span></summary><p class="muted">'+esc(r.day||'')+' · '+esc(r.time||'')+'</p><div class="recipe-text">'+esc(r.recipe||'См. оригинальный план')+'</div></details>').join('');
+}
+function catalog(){let q=document.getElementById('search').value.toLowerCase(),cat=document.getElementById('cat').value;let filtered=items.filter(x=>(!cat||x.category===cat)&&x.name.toLowerCase().includes(q));document.getElementById('catalogList').innerHTML='<p class="muted">Найдено: '+filtered.length+'</p>'+filtered.map(x=>'<details><summary>'+esc(x.name)+'</summary><p class="muted">'+esc(x.category)+' · '+esc(x.shop)+'</p>'+(x.url?'<a target="_blank" rel="noopener" href="'+esc(x.url)+'">Посмотреть состав у магазина</a>':'')+(allergen.test(x.name)?'<p class="tip danger">Возможный аллерген — проверь состав.</p>':'')+'</details>').join('')}
+function reportText(){let start=monday(date),lines=['Недельный отчёт по питанию'];for(let i=0;i<7;i++){let dt=new Date(start);dt.setDate(dt.getDate()+i);let k=iso(dt),d=dFor(k);lines.push('',k+' — '+d.type+'; вода: '+(d.water?'да':'не отмечено')+'; вес: '+(d.weight||'—')+'; голод: '+(d.hunger||'—'));plans[d.type].forEach((p,j)=>{let slots=['main','main2','salad','protein','soup','dessert','drink','snackProtein'];let selected=slots.filter(z=>d.chosen[j+':'+z]).map(z=>d.chosen[j+':'+z]+(d.checks[j+':'+z]?' [съедено]':' [не отмечено]'));lines.push(p[0]+' '+p[1]+' ('+({ate:'поел',skip:'пропустил'}[(d.status||{})[j]]||'не отмечено')+'): '+(selected.join('; ')||'не заполнено'))});if(d.drinks)lines.push('Напитки: '+Object.entries(d.drinks).map(([j,v])=>plans[d.type][j]?.[1]+': '+[v.water?'вода':'',v.tea?'чай':'',v.coffee?'кофе':'',v.cocoa?'какао на молоке':'',v.kombucha?'комбуча':''].filter(Boolean).join(', ')).join('; '));if(d.note)lines.push('Заметка: '+d.note)}return lines.join('\n')}
+function report(){document.getElementById('reportText').textContent=reportText()}
+function copyReport(){navigator.clipboard.writeText(reportText()).then(()=>alert('Отчёт скопирован')).catch(()=>alert('Копирование недоступно: выдели текст вручную'))}
+function downloadReport(){const blob=new Blob([reportText()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='отчёт_питание_'+date+'.txt';a.click();URL.revokeObjectURL(a.href)}
+</script>
+<script src="./supabase-config.js" defer></script>
+<script src="./cloud.js" defer></script>
+</body></html>
