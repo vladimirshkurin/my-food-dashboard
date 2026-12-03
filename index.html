@@ -40,7 +40,7 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 .cloud-panel [hidden]{display:none}
 .cloud-state{font-size:13px;color:#496452;margin-top:8px}
 #dashboard-date[hidden], #dashboard[hidden]{display:none}
-</style><link rel="stylesheet" href="./day-flow.css?v=2"></head><body><main>
+</style><link rel="stylesheet" href="./day-flow.css?v=3"></head><body><main>
 <header><h1>Моя карта питания</h1><div class="row" id="dashboard-date" hidden><label style="color:white">Дата <input id="date" type="date" onchange="setDate(this.value)"></label><span class="tag" id="profile-weight"></span></div></header>
 <section class="cloud-panel" id="cloud-panel">
 <h3>Синхронизация iPhone и ПК</h3>
@@ -117,10 +117,11 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 <pre id="reportText"></pre>
 </div></section>
 <p class="muted">КБЖУ — ориентиры из плана. Проверяй состав готовых блюд и предупреждения об аллергенах.</p>
-</div></main><script src="./diary.js?v=2"></script><script src="./day-flow.js?v=1"></script><script>
+</div></main><script src="./diary.js?v=2"></script><script src="./day-flow.js?v=1"></script><script src="./food-product.js?v=1"></script><script>
 let items=[], recipes=[], plans={}, macros={}, half=[], full=[], allergen=/(?!)/;
 let planRules=[], guides={}, extras={}, mealActions={};
 let foodSupplement = null;
+let retailCards = new Map();
 const supplementFilter = '@supplement';
 const supplementLabels = {
  breakfastBase:'Хлеб или хлебцы к завтраку', breakfastSpread:'Намазка к завтраку',
@@ -145,6 +146,7 @@ function showDashboardPlan(plan){
  mealActions=plan?.mealActions??{};
  extras=plan?.extras??{};
  foodSupplement=plan?.vkusvillSupplement??null;
+ retailCards=new Map((plan?.retailCards??[]).map(card=>[foodProduct.key(card),card]));
  document.getElementById('profile-weight').textContent=plan?.weightLabel??'';
  document.getElementById('water-hint').textContent=extras.water??'';
  if(!visible){
@@ -216,31 +218,66 @@ function rule(name,label,slot){
  return t.join(' ');
 }
 function productLink(item, text) {
- return item?.url
-  ? '<a target="_blank" rel="noopener noreferrer" href="'+esc(item.url)+'">'+esc(text)+'</a>'
-  : '';
+ if(!item?.url)return '';
+ try{
+  const url=new URL(item.url);
+  if(url.protocol!=='https:'||!['av.ru','www.av.ru','vkusvill.ru','www.vkusvill.ru'].includes(url.hostname))return '';
+  return '<a target="_blank" rel="noopener noreferrer" href="'+esc(url.href)+'">'+esc(text)+'</a>';
+ }catch{return '';}
 }
-function portionFor(value, label, slot, option){
- if(option?.portion)return 'Порция по подборке: '+option.portion;
- if(label!=='Обед'&&label!=='Ужин')return '';
+function portionFor(value,label,slot,option,main){
+ if(option?.portion)return foodProduct.portion(option.portion);
+ const annotated=value.match(/\(((?:[½¼]|\d)[^()]*(?:порции|порций|г|мл|шт\.?|дольки))\)$/i);
+ if(annotated)return foodProduct.portion(annotated[1]);
+ if(label!=='Обед'&&label!=='Ужин')return null;
+ if(slot==='main'||slot==='main2'){
+  for(const [pattern,hint] of planRules){
+   const detail=typeof hint==='string'?hint:hint[label];
+   const amount=detail?.match(/^По плану:\s*((?:\d+(?:[,.]\d+)?)(?:\s*[–-]\s*\d+)?\s+(?:г|порции|порций))(?=[\s.+,]|$)/i);
+   if(amount&&pattern.test(value))return foodProduct.portion(amount[1]);
+  }
+ }
  const group=slot==='soup'?'soup':['main','main2','protein'].includes(slot)?'proteinMain':'';
  const row=supplementalRows(group).find(entry=>entry.name===value);
- if(!row)return '';
- return (group==='proteinMain'?'Полная порция по подборке: ':'Порция по подборке: ')+row.portion;
+ const fraction=slot==='protein'&&!full.some(pattern=>pattern.test(main))?0.5:1;
+ return row?.portion?foodProduct.portion(row.portion,fraction):fraction===0.5?foodProduct.portion('½ порции'):null;
+}
+function retailDetails(item,portion,withShop=false){
+ const card=item&&retailCards.get(foodProduct.key(item));
+ const link=productLink(card??item,'Состав, цена и наличие на сайте магазина');
+ const weight=card?.pack?'Упаковка '+card.pack:'';
+ const base=card?foodProduct.nutrition(card):'';
+ const serving=card&&portion?.unit?foodProduct.nutrition(card,portion):'';
+ const facts=[card?.brand,card?.shelfLife&&'Срок годности '+card.shelfLife].filter(Boolean).join(' · ');
+ const variants=card?.variants?.length>1?'<details class="product-variants"><summary>КБЖУ по производителям на 100 '+esc(card.basis)+'</summary>'+
+  '<ul>'+card.variants.map(({name,values})=>'<li>'+esc(name)+' · '+esc(foodProduct.nutrition({basis:card.basis,values}))+'</li>').join('')+'</ul></details>':'';
+ const shop=withShop&&item?.shop?'<div class="muted">'+esc(item.shop)+'</div>':'';
+ return shop+(portion?'<div class="portion-size"><strong>Порция по плану</strong> '+esc(portion.text)+'</div>':'')+
+  (portion&&serving?'<div class="muted">На порцию по плану · '+esc(serving)+'</div>':'')+
+  (weight?'<div class="muted">'+esc(weight)+'</div>':'')+
+  (withShop&&weight&&!portion?'<div class="muted">Порция для этого блюда в плане не указана.</div>':'')+
+  (base?'<div class="muted">На 100 '+esc(card.basis)+' · '+esc(base)+'</div>':'')+
+  (card?.varies?'<div class="muted">КБЖУ зависит от производителя. Сверь значения на этикетке.</div>':'')+variants+
+  (facts?'<div class="muted">'+esc(facts)+'</div>':'')+
+  (card?.checked?'<div class="muted">Карточка сверена '+esc(card.checked)+'</div>':'')+
+  (link?'<div class="product-link">'+link+'</div>':'');
 }
 function slotHtml(j,label,slot,title,required=false){
  const value=day().chosen[j+':'+slot]||'',opts=mealOptions(label,slot);
  const options=opts.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===value?'selected':'')+'>'+
   esc(x.name)+(x.portion?' · '+esc(x.portion):' · '+esc(x.shop))+'</option>').join('');
- const option=opts.find(entry=>entry.name===value);
- const selected=option?.url?option:items.find(entry=>entry.name===value);
- const link=productLink(selected, 'Открыть товар в '+(selected?.shop??'магазине'));
- const hint=[rule(value,label,slot),portionFor(value,label,slot,option)].filter(Boolean).join(' ');
+ const matches=opts.filter(entry=>entry.name===value);
+ const ambiguous=new Set(matches.map(entry=>entry.shop)).size>1;
+ const option=ambiguous?null:matches[0];
+ const selected=option&&(matches.find(entry=>entry.url)??items.find(entry=>entry.name===value&&entry.shop===option.shop&&entry.url)??option);
+ const portion=value?portionFor(value,label,slot,option,day().chosen[j+':main']||''):null;
+ const hint=rule(value,label,slot);
  return '<div class="slot"><label>'+title+(required?' · выбрать':' · по желанию')+'</label>'+
   '<div class="slotline"><select class="field" aria-label="'+esc(title)+'" onchange="choose('+j+',\''+slot+'\',this.value)">'+
   '<option value="">Не выбрано</option>'+options+'</select></div>'+
   (hint?'<div class="tip '+(allergen.test(value)?'danger':'')+'">'+esc(hint)+'</div>':'')+
-  (value?'<div class="muted">'+(selected?esc(selected.shop):'Рецепт')+' · '+(link||'Ссылки на товар нет')+'</div>':'')+'</div>';
+  (value?retailDetails(selected,portion,true):'')+
+  (ambiguous?'<div class="muted">Это блюдо есть в нескольких магазинах. Их карточки доступны в каталоге.</div>':'')+'</div>';
 }
 function mealSupplement(j,label){
  if(!foodSupplement||!['Завтрак','Обед','Ужин'].includes(label))return '';
@@ -381,7 +418,7 @@ function catalog(){
   const rows=supplementRows.filter(row=>row.name===item.name&&item.shop==='ВкусВилл');
   const portions=rows.length?'<ul>'+rows.map(row=>'<li>'+esc(supplementLabels[row.group]+' — '+row.portion)+'</li>').join('')+'</ul>':'';
   return '<details><summary>'+esc(item.name)+'</summary><p class="muted">'+esc(item.category+' · '+item.shop)+'</p>'+
-   portions+productLink(item.url?item:rows[0], 'Посмотреть состав у магазина')+
+   portions+retailDetails(item.url||!rows[0]?item:{...item,url:rows[0].url},null)+
    (allergen.test(item.name)?'<p class="tip danger">Возможный аллерген — проверь состав.</p>':'')+'</details>';
  });
  document.getElementById('catalogList').innerHTML=note+'<p class="muted">Найдено: '+matching.length+'</p>'+cards.join('');

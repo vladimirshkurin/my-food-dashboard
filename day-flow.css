@@ -29,6 +29,9 @@
 .meal-steps ol{margin-bottom:0}
 .meal-card .meal-target{margin-top:5px}
 .meal-card .field{max-width:100%}
+.portion-size{color:#345a47;margin:7px 0 3px}
+.product-link{margin-top:5px;font-size:14px;overflow-wrap:anywhere}
+.product-link a{text-underline-offset:2px}
 .report-controls{margin-bottom:12px}
 .report-controls label{margin:0}
 .report-controls select{width:auto;margin-left:5px}
