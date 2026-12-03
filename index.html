@@ -33,8 +33,8 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 .cloud-panel [hidden]{display:none}
 .cloud-state{font-size:13px;color:#496452;margin-top:8px}
 #dashboard-date[hidden], #dashboard[hidden]{display:none}
-</style></head><body><main>
-<header><h1>Моя карта питания</h1><p>Ежедневный план · блюда по приёмам · подсказки · дневник</p><div class="row" id="dashboard-date" hidden><label style="color:white">Дата <input id="date" type="date" onchange="setDate(this.value)"></label><span class="tag" id="profile-weight"></span></div></header>
+</style><link rel="stylesheet" href="./day-flow.css?v=1"></head><body><main>
+<header><h1>Моя карта питания</h1><div class="row" id="dashboard-date" hidden><label style="color:white">Дата <input id="date" type="date" onchange="setDate(this.value)"></label><span class="tag" id="profile-weight"></span></div></header>
 <section class="cloud-panel" id="cloud-panel">
 <h3>Синхронизация iPhone и ПК</h3>
 <form id="cloud-login" hidden>
@@ -58,17 +58,55 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 <div class="cloud-state" id="cloud-import-state" role="status"></div>
 </details>
 </section><div id="dashboard" hidden><nav><button class="active" data-tab="today" onclick="tab('today')">Сегодня</button><button data-tab="week" onclick="tab('week')">Неделя</button><button data-tab="recipes" onclick="tab('recipes')">Рецепты</button><button data-tab="catalog" onclick="tab('catalog')">Все блюда</button><button data-tab="report" onclick="tab('report')">Отчёт</button></nav>
-<section id="today"><div class="panel"><div class="row space"><h2>План на день</h2><select id="type" onchange="setType(this.value)" style="padding:9px;border-radius:9px"><option value="Обычный">Обычный</option><option value="Бокс">Бокс</option></select></div>
-<div id="macro"></div><div class="tip">Выбирай блюда по отдельности: <b>основное + салат</b>. Если в плане диетолога к конкретному блюду нужен ещё белок, подсказка появится прямо под ним.</div>
-<label class="row" style="color:var(--ink)"><input id="water" type="checkbox" onchange="setWater(this.checked)"> <span id="water-hint"></span></label>
-<div class="tip"><b>Как отмечать:</b> сначала выбери блюда, затем нажми «Поел» или «Пропустил» внизу карточки приёма пищи. Галочки у воды и чая означают только, что ты их пил; калории они не рассчитывают.</div><div id="meals"></div></div><div class="panel"><h3>Вечерний контроль</h3><div class="grid"><div><label>Голод вечером (0–10)</label><select class="field" id="hunger" onchange="saveField('hunger',this.value)"></select></div><div><label>Вес, кг</label><input class="field" id="weight" type="number" step=".1" onchange="saveField('weight',this.value)"></div></div><label>Заметка: переедание, сон, никотин, самочувствие</label><textarea class="field" id="note" maxlength="8000" oninput="saveField('note',this.value)"></textarea></div></section>
+<section id="today">
+<div class="panel">
+  <div class="day-toolbar">
+    <h2>План на день</h2>
+    <label class="day-mode">Режим <select id="type" onchange="setType(this.value)"><option value="Обычный">Обычный день</option><option value="Бокс">Бокс</option></select></label>
+  </div>
+  <div class="day-focus" id="day-focus"></div>
+  <div class="day-progress" id="day-progress" aria-label="Отметки за день"></div>
+  <label class="row" style="color:var(--ink)"><input id="water" type="checkbox" onchange="setWater(this.checked)"> <span id="water-hint"></span></label>
+  <details class="details-row calendar-settings" id="meal-calendar" hidden>
+    <summary>Напоминания в календаре iPhone</summary>
+    <p class="muted">Календарь показывает время приёмов из дневника на две недели по Москве. Если на дату не выбран режим, используется обычный день.</p>
+    <button id="calendar-activate" type="button">Создать ссылку для календаря</button>
+    <div class="row">
+      <a id="calendar-subscribe" hidden>Подписаться в календаре</a>
+      <button id="calendar-copy" type="button" hidden>Скопировать ссылку</button>
+      <button id="calendar-revoke" type="button" hidden>Отключить эту ссылку</button>
+    </div>
+    <p class="muted" id="calendar-status" role="status"></p>
+  </details>
+  <div id="meals" aria-label="Приёмы пищи"></div>
+  <details class="details-row"><summary>Целевые КБЖУ</summary><div id="macro"></div></details>
+</div>
+<div class="panel" id="evening-control">
+  <h3>Вечерний контроль</h3>
+  <div class="grid">
+    <div><label for="hunger">Голод вечером (0–10)</label><select class="field" id="hunger" onchange="saveField('hunger',this.value)"></select></div>
+    <div><label for="weight">Вес, кг</label><input class="field" id="weight" type="number" step=".1" onchange="saveField('weight',this.value)"></div>
+  </div>
+  <label for="note">Заметка о дне</label><textarea class="field" id="note" maxlength="8000" oninput="saveField('note',this.value)"></textarea>
+</div>
+</section>
 <section id="week" hidden><div class="panel"><h2>Неделя без перегруза</h2><p class="muted">Бокс отмечай сам в нужный день. Для редактирования еды нажми на дату — откроется её план.</p><div id="weekList"></div></div></section>
 <section id="recipes" hidden><div class="panel"><h2>Рецепты диетолога</h2><p class="muted">Ингредиенты и приготовление из исходного плана. Раскрой нужный рецепт.</p><div id="recipesList"></div></div></section><section id="catalog" hidden><div class="panel"><h2>Справочник блюд</h2><p class="muted">Ищи блюдо по названию или выбери подборку. Блюда для дневника можно выбрать в карточке приёма пищи.</p><input class="field" id="search" placeholder="Поиск по названию" oninput="catalog()"><label>Раздел</label><select class="field" id="cat" onchange="catalog()"></select><div id="catalogList"></div></div></section>
-<section id="report" hidden><div class="panel"><h2>Недельный отчёт</h2><p class="muted">Скопируй и отправь мне в чат в воскресенье. Автоматического доступа к данным браузера у меня нет.</p><button class="primary" onclick="copyReport()">Скопировать отчёт</button><button onclick="downloadReport()">Скачать .txt</button><pre id="reportText" style="white-space:pre-wrap;font-size:12px;line-height:1.55"></pre></div></section>
+<section id="report" hidden><div class="panel">
+<h2 id="report-heading">Отчёт по питанию</h2>
+<div class="row report-controls">
+ <label>Период <select class="field" id="report-period" onchange="report()"><option value="week">Неделя</option><option value="day">День</option></select></label>
+ <button class="primary" type="button" onclick="copyReport()">Скопировать отчёт</button>
+ <button type="button" onclick="downloadReport()">Скачать .txt</button>
+</div>
+<div class="day-progress" id="report-summary"></div>
+<p class="muted" id="report-feedback" role="status"></p>
+<pre id="reportText"></pre>
+</div></section>
 <p class="muted">КБЖУ — ориентиры из плана. Проверяй состав готовых блюд и предупреждения об аллергенах.</p>
-</div></main><script src="./diary.js?v=2"></script><script>
+</div></main><script src="./diary.js?v=2"></script><script src="./day-flow.js?v=1"></script><script>
 let items=[], recipes=[], plans={}, macros={}, half=[], full=[], allergen=/(?!)/;
-let planRules=[], guides={}, extras={};
+let planRules=[], guides={}, extras={}, mealActions={};
 let foodSupplement = null;
 const supplementFilter = '@supplement';
 const supplementLabels = {
@@ -91,12 +129,14 @@ function showDashboardPlan(plan){
  allergen=new RegExp(plan?.allergen??'(?!)','i');
  planRules=(plan?.rules??[]).map(([pattern,hint])=>[new RegExp(pattern,'i'),hint]);
  guides=plan?.guides??{};
+ mealActions=plan?.mealActions??{};
  extras=plan?.extras??{};
  foodSupplement=plan?.vkusvillSupplement??null;
  document.getElementById('profile-weight').textContent=plan?.weightLabel??'';
  document.getElementById('water-hint').textContent=extras.water??'';
  if(!visible){
-  for(const id of ['meals','macro','weekList','recipesList','catalogList','reportText'])document.getElementById(id).replaceChildren();
+  renderedMealPlan='';
+  for(const id of ['meals','macro','weekList','recipesList','catalogList','reportText','day-focus','day-progress','report-summary'])document.getElementById(id).replaceChildren();
   for(const id of ['note','weight','search','cat'])document.getElementById(id).value='';
   return;
  }
@@ -106,7 +146,8 @@ function showDashboardPlan(plan){
  tab('today');
  render();
 }
-let date=iso(new Date());
+let date=dayFlow.clock().date;
+let renderedMealPlan="";
 function dFor(k){
  const d=diary.day(k);
  return {...d,type:Object.hasOwn(plans,d.type)?d.type:'Обычный',chosen:d.chosen??{},checks:d.checks??{},hunger:d.hunger??'0'};
@@ -207,10 +248,52 @@ function drinkHtml(j){
  return '<div class="drinkarea"><div class="drinktitle">Что пил во время приёма пищи</div><div class="drink-checks">'+checks+'</div><div class="muted">Какао на молоке, кофе с добавками и комбуча могут содержать калории и сахар. Пока это отметки напитков, а не автоматический расчёт КБЖУ.</div></div>';
 }
 function setDrink(j,k,v){change('drinks.'+j+'.'+k,v)}
-function mealHtml(x,j){
+function stepsFor(label){
+ const byMode=mealActions[day().type]??{};
+ return byMode[label]??mealActions.common?.[label]??
+  (label.startsWith('Коктейль')?mealActions.common?.Коктейль:undefined)??[];
+}
+function stepsHtml(steps){
+ return '<ol>'+steps.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol>';
+}
+function renderDayOverview(){
+ const d=day(), meals=plans[d.type]??[];
+ const now=dayFlow.clock(), focus=dayFlow.focus(meals,d.status,date,now);
+ const {eaten,skipped,pending}=dayFlow.progress(meals,d.status);
+ const panel=document.getElementById('day-focus');
+ if(focus){
+  const title={next:'Дальше по плану',due:'Что сделать сейчас',planned:'Первый приём по плану'}[focus.phase];
+  const steps=stepsFor(focus.label);
+  panel.innerHTML='<p>'+title+'</p><h3>'+esc(focus.time+' · '+focus.label)+'</h3>'+
+   (steps.length?stepsHtml(steps):'')+
+   '<button class="primary" type="button" onclick="openMeal('+focus.index+')">Открыть приём пищи</button>';
+ }else{
+  panel.innerHTML=pending
+   ? '<h3>Остались приёмы без отметки</h3><p>Открой нужный приём и отметь, как прошёл день.</p>'
+   : '<h3>Все приёмы отмечены</h3><div class="row">'+
+     '<button type="button" class="primary" onclick="document.getElementById(\'evening-control\').scrollIntoView()">Вечерний контроль</button>'+
+     '<button type="button" onclick="tab(\'report\')">Открыть отчёт</button></div>';
+ }
+ document.getElementById('day-progress').innerHTML=
+  '<span>Поел: '+eaten+'</span><span>Пропустил: '+skipped+'</span><span>Осталось отметить: '+pending+'</span>';
+ document.querySelectorAll('#meals .meal-card').forEach(card=>{
+  const index=Number(card.dataset.meal);
+  const badge=card.querySelector('.meal-status');
+  badge.textContent=dayFlow.badge(d.status?.[index],meals[index][0],date,now);
+ });
+}
+function openMeal(index){
+ const meal=document.getElementById('meal-'+index);
+ meal.open=true;
+ meal.querySelector('summary').focus({preventScroll:true});
+ meal.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function mealHtml(x,j,open=false){
  const [time,label,kcal]=x;
  let guide=guides[day().type]?.[label]??guides[day().type]?.Коктейль??'';
- let body='<div class="tip">'+guide+'</div>'+slotHtml(j,label,'main',label.startsWith('Коктейль')?'Коктейль':'Основное блюдо',true);
+ const steps=stepsFor(label);
+ let body=steps.length?'<div class="meal-steps">'+stepsHtml(steps)+'</div>':'<div class="tip">'+esc(guide)+'</div>';
+ body+=slotHtml(j,label,'main',label.startsWith('Коктейль')?'Коктейль':'Основное блюдо',true);
  if(label==='Обед')body+=slotHtml(j,label,'main2','Дополнительное блюдо по плану (если предусмотрено)');
  if(label==='Обед'||label==='Ужин'){
  const soupInstead=supplementalRows('soup').some(row=>row.name===day().chosen[j+':soup']);
@@ -234,13 +317,27 @@ function mealHtml(x,j){
  if(label==='Перекус')body+='<div class="tip">'+esc(extras.snackPrompt)+'</div>';
  if(label.startsWith('Коктейль'))body+=drinkHtml(j);
  if(label.startsWith('Коктейль')){let r=recipes.find(z=>z.name===day().chosen[j+':main']);if(r)body+='<div class="tip">'+esc(r.recipe)+'</div>'}
- let status=(day().status||{})[j]||'';return '<div class="meal"><div class="row space"><span><span class="time">'+esc(time)+'</span> · <b>'+esc(label)+'</b></span><span class="muted">~'+esc(kcal)+' ккал по плану</span></div>'+body+'<div class="mealactions"><button class="'+(status==='ate'?'primary':'')+'" onclick="statusMeal('+j+',\'ate\')">✓ Поел</button><button class="'+(status==='skip'?'primary':'')+'" onclick="statusMeal('+j+',\'skip\')">Пропустил</button></div><div class="muted">'+(status==='ate'?'Приём пищи завершён':status==='skip'?'Приём пропущен':'Пока не отмечено')+'</div></div>';
+ const status=day().status?.[j]??'';
+ return '<details class="meal meal-card" id="meal-'+j+'" data-meal="'+j+'"'+(open?' open':'')+'>'+
+  '<summary><span class="time">'+esc(time)+'</span><span class="meal-name">'+esc(label)+'</span>'+
+  '<span class="meal-status" data-status="'+esc(status)+'">'+dayFlow.badge(status,time,date)+'</span></summary>'+
+  '<div class="muted meal-target">Ориентир по плану: '+esc(kcal)+' ккал</div>'+body+
+  '<div class="mealactions"><button type="button" aria-pressed="'+(status==='ate')+'" class="'+(status==='ate'?'primary':'')+'" onclick="statusMeal('+j+',\'ate\')">✓ Поел</button>'+
+  '<button type="button" aria-pressed="'+(status==='skip')+'" class="'+(status==='skip'?'primary':'')+'" onclick="statusMeal('+j+',\'skip\')">Пропустил</button></div>'+
+  '</details>';
 }
 function render(){
  if(document.getElementById('dashboard').hidden)return;
  const d=day();document.getElementById('date').value=date;document.getElementById('type').value=d.type;
  const m=macros[d.type];document.getElementById('macro').innerHTML='<div class="grid">'+[['Калории',m[0]+' ккал'],['Белки',m[1]+' г'],['Жиры',m[2]+' г'],['Углеводы',m[3]+' г']].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div>';
- document.getElementById('water').checked=!!d.water;document.getElementById('meals').innerHTML=plans[d.type].map(mealHtml).join('');
+ const mealPlan=plans[d.type], planKey=date+':'+d.type;
+ const open=renderedMealPlan===planKey
+  ? [...document.querySelectorAll('#meals > .meal-card[open]')].map(card=>Number(card.dataset.meal))
+  : [dayFlow.focus(mealPlan,d.status,date)?.index];
+ document.getElementById('water').checked=!!d.water;
+ document.getElementById('meals').innerHTML=mealPlan.map((meal,index)=>mealHtml(meal,index,open.includes(index))).join('');
+ renderedMealPlan=planKey;
+ renderDayOverview();
  document.getElementById('hunger').innerHTML=Array.from({length:11},(_,i)=>'<option '+(String(d.hunger)===String(i)?'selected':'')+'>'+i+'</option>').join('');
  for(const field of ['weight','note']){
   const input=document.getElementById(field);
@@ -276,11 +373,41 @@ function catalog(){
  });
  document.getElementById('catalogList').innerHTML=note+'<p class="muted">Найдено: '+matching.length+'</p>'+cards.join('');
 }
-function reportText(){let start=monday(date),lines=['Недельный отчёт по питанию'];for(let i=0;i<7;i++){let dt=new Date(start);dt.setDate(dt.getDate()+i);let k=iso(dt),d=dFor(k);lines.push('',k+' — '+d.type+'; вода: '+(d.water?'да':'не отмечено')+'; вес: '+(d.weight||'—')+'; голод: '+(d.hunger||'—'));plans[d.type].forEach((p,j)=>{let slots=['main','main2','main3','salad','protein','soup','dessert','drink','snackProtein',...supplementalSlots];let selected=slots.filter(z=>d.chosen[j+':'+z]).map(z=>d.chosen[j+':'+z]+(d.checks[j+':'+z]?' [съедено]':' [не отмечено]'));lines.push(p[0]+' '+p[1]+' ('+({ate:'поел',skip:'пропустил'}[(d.status||{})[j]]||'не отмечено')+'): '+(selected.join('; ')||'не заполнено'))});if(d.drinks)lines.push('Напитки: '+Object.entries(d.drinks).map(([j,v])=>plans[d.type][j]?.[1]+': '+[v.water?'вода':'',v.tea?'чай':'',v.coffee?'кофе':'',v.cocoa?'какао на молоке':'',v.kombucha?'комбуча':''].filter(Boolean).join(', ')).join('; '));if(d.note)lines.push('Заметка: '+d.note)}return lines.join('\n')}
-function report(){document.getElementById('reportText').textContent=reportText()}
-function copyReport(){navigator.clipboard.writeText(reportText()).then(()=>alert('Отчёт скопирован')).catch(()=>alert('Копирование недоступно: выдели текст вручную'))}
-function downloadReport(){const blob=new Blob([reportText()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='отчёт_питание_'+date+'.txt';a.click();URL.revokeObjectURL(a.href)}
+function reportModel(){
+ return dayFlow.composeReport({
+  selectedDate:date, period:document.getElementById('report-period').value,
+  plans, read:key=>diary.day(key),
+ });
+}
+function reportText(){return reportModel().text}
+function report(){
+ const result=reportModel();
+ document.getElementById('report-heading').textContent=result.header;
+ document.getElementById('report-summary').innerHTML=result.summary.map(line=>'<span>'+esc(line)+'</span>').join('');
+ document.getElementById('reportText').textContent=result.body;
+}
+async function copyReport(){
+ const feedback=document.getElementById('report-feedback');
+ try{
+  await navigator.clipboard.writeText(reportText());
+  feedback.textContent='Отчёт скопирован.';
+ }catch{
+  feedback.textContent='Копирование недоступно. Можно скачать файл.';
+ }
+}
+function downloadReport(){
+ const blob=new Blob([reportText()],{type:'text/plain;charset=utf-8'});
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(blob);
+ link.download='отчёт_питание_'+date+'.txt';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+setInterval(()=>{
+ if (!document.hidden&&!document.getElementById('dashboard').hidden) renderDayOverview();
+},30000);
 </script>
 <script src="./supabase-config.js" defer></script>
-<script src="./cloud.js" defer></script>
+<script src="./meal-calendar.js?v=1" defer></script>
+<script src="./cloud.js?v=2" defer></script>
 </body></html>

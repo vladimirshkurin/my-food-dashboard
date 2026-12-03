@@ -1,0 +1,43 @@
+.day-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.day-toolbar h2{margin:0}
+.day-mode{margin:0;display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:650}
+.day-mode select{padding:9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:inherit}
+.day-focus{margin:16px 0 12px;padding:20px;border:1px solid #cfe0d3;border-radius:14px;background:#edf5ee}
+.day-focus h3{margin:0 0 4px;font-size:clamp(20px,4vw,25px)}
+.day-focus p{margin:0;color:var(--sub)}
+.day-focus ol,.meal-steps ol{margin:8px 0 12px;padding-left:22px}
+.day-focus li,.meal-steps li{margin:4px 0}
+.day-focus[hidden],.calendar-settings [hidden]{display:none}
+.day-focus button{margin-top:8px}
+.day-progress{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.day-progress span,.meal-status{background:#f1f5f1;color:#345a47;padding:4px 9px;border-radius:7px;font-size:13px;font-weight:650}
+.meal-status[data-status=skip]{background:#f6eeea;color:#754638}
+.details-row{margin:10px 0;border-top:0;padding:0}
+.details-row>summary{padding:9px 0;font-weight:650}
+.details-row p{margin:5px 0 9px}
+.calendar-settings .row{margin-top:8px}
+.calendar-settings a{display:inline-block;padding:10px;text-underline-offset:3px}
+#calendar-status,#report-feedback{min-height:1em}
+.meal-card>summary{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:9px;align-items:center;list-style:none}
+.meal-card>summary::-webkit-details-marker{display:none}
+.meal-card>summary::after{content:'+';text-align:right;color:var(--green);font-size:21px;line-height:1;grid-column:4}
+.meal-card[open]>summary::after{content:'−'}
+.meal-card[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.meal-card .meal-name{font-size:16px}
+.meal-status{white-space:nowrap;line-height:1.35}
+.meal-steps{font-size:14px;padding:10px 14px;background:#f0f6f0;border-radius:10px;margin-bottom:12px}
+.meal-steps ol{margin-bottom:0}
+.meal-card .meal-target{margin-top:5px}
+.meal-card .field{max-width:100%}
+.report-controls{margin-bottom:12px}
+.report-controls label{margin:0}
+.report-controls select{width:auto;margin-left:5px}
+#reportText{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border:1px solid var(--line);padding:14px;border-radius:10px;background:#f8faf8}
+@media(max-width:600px){
+ .day-focus{padding:15px}
+ .meal-card>summary{grid-template-columns:48px minmax(0,1fr) auto;gap:6px}
+ .meal-status{font-size:11px;padding:4px 6px}
+ .meal-card .time{font-size:16px}
+ .meal-card .meal-name{font-size:15px}
+ .day-mode select{max-width:100%}
+}

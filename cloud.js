@@ -31,6 +31,7 @@
     active = userId ? {id: userId, running: false, requested: false} : undefined;
     diary.setAccount(userId);
     showDashboardPlan(null);
+    mealCalendar.setAccount(client,null);
     localImport.hidden = !userId || !diary.hasLocalEntries();
     refresh();
     message(userId ? 'Подключаю синхронизацию…' :
@@ -84,6 +85,7 @@
         }
         account.authorized = true;
         showDashboardPlan(data.content);
+        mealCalendar.setAccount(client,account.id);
       }
       if (!account.authorized) return;
       for (const entryDate of diary.pendingDates()) {
