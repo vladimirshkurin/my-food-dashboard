@@ -41,3 +41,12 @@
  .meal-card .meal-name{font-size:15px}
  .day-mode select{max-width:100%}
 }
+
+@media (display-mode:standalone){
+ main{
+  padding-top:max(12px,env(safe-area-inset-top));
+  padding-right:max(12px,env(safe-area-inset-right));
+  padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  padding-left:max(12px,env(safe-area-inset-left));
+ }
+}

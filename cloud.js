@@ -4,6 +4,8 @@
   const element = id => document.getElementById(id);
   const login = element('cloud-login');
   const codeForm = element('cloud-code');
+  const linkForm = element('cloud-link-form');
+  const isStandalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const signout = element('cloud-signout');
   const localImport = element('cloud-import-local');
   const message = text => { element('cloud-state').textContent = text; };
@@ -25,6 +27,8 @@
     login.hidden = !client || !!userId;
     signout.hidden = !userId;
     codeForm.hidden = !!userId || !emailForCode;
+    linkForm.hidden = !client || !!userId || !isStandalone;
+    if (userId) element('cloud-link').value = '';
     if (active?.id === userId && active) return;
     if (!userId && !active && emailForCode) return;
 
@@ -134,7 +138,8 @@
       if (error) throw error;
       emailForCode = email;
       codeForm.hidden = false;
-      message('Открой ссылку из письма или введи код, если он указан.');
+      message(isStandalone ? 'Письмо отправлено. Скопируй ссылку из письма или введи код, если он указан.' :
+        'Открой ссылку из письма или введи код, если он указан.');
     } catch (error) {
       message(error.status === 429 ? 'Подожди минуту перед повторным запросом.' :
         'Письмо не отправлено. Проверь адрес и наличие доступа к дневнику.');
@@ -158,6 +163,36 @@
       setSession(data.session);
     } catch {
       message('Код не подошёл или истёк. Запроси новое письмо.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  linkForm.addEventListener('submit',async event => {
+    event.preventDefault();
+    const button = linkForm.querySelector('button');
+    const input = element('cloud-link');
+    let url;
+    try {
+      url = new URL(input.value.trim());
+    } catch { /* Invalid links are handled below. */ }
+    input.value = '';
+    const type = url?.searchParams.get('type');
+    const tokenHash = url?.searchParams.get('token');
+    if (!client || url?.origin !== supabaseConfig.url || url?.pathname !== '/auth/v1/verify' ||
+        url.username || url.password || !['magiclink','email'].includes(type) ||
+        !/^[a-zA-Z0-9_-]{16,256}$/.test(tokenHash)) {
+      message('Вставь оригинальную ссылку из свежего письма для входа.');
+      return;
+    }
+    button.disabled = true;
+    try {
+      const {data,error} = await client.auth.verifyOtp({token_hash:tokenHash,type});
+      if (error || !data.session) throw error ?? new Error();
+      emailForCode = '';
+      setSession(data.session);
+    } catch {
+      message('Ссылка устарела или уже использована. Запроси новое письмо и скопируй ссылку, не открывая её.');
     } finally {
       button.disabled = false;
     }

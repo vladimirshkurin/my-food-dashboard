@@ -1,4 +1,11 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Health Dashboard — Моя карта питания</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#193e30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Питание">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/food-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/food-192.png">
+<title>My Health Dashboard — Моя карта питания</title><style>
 :root{--ink:#20352c;--green:#28674c;--bg:#f6f7f5;--line:#e1e6e1;--sub:#66746a}
 *{box-sizing:border-box}body{font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);margin:0}main{max-width:860px;margin:auto;padding:16px 14px 90px}
 h1{font-size:27px;margin:0}h2{font-size:20px;margin:0 0 12px}h3{font-size:17px;margin:0 0 8px}
@@ -33,7 +40,7 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 .cloud-panel [hidden]{display:none}
 .cloud-state{font-size:13px;color:#496452;margin-top:8px}
 #dashboard-date[hidden], #dashboard[hidden]{display:none}
-</style><link rel="stylesheet" href="./day-flow.css?v=1"></head><body><main>
+</style><link rel="stylesheet" href="./day-flow.css?v=2"></head><body><main>
 <header><h1>Моя карта питания</h1><div class="row" id="dashboard-date" hidden><label style="color:white">Дата <input id="date" type="date" onchange="setDate(this.value)"></label><span class="tag" id="profile-weight"></span></div></header>
 <section class="cloud-panel" id="cloud-panel">
 <h3>Синхронизация iPhone и ПК</h3>
@@ -46,6 +53,12 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 <label for="cloud-otp">Код из письма</label>
 <input id="cloud-otp" inputmode="numeric" pattern="[0-9]{6,10}" autocomplete="one-time-code" required>
 <button type="submit">Войти по коду</button>
+</form>
+<form id="cloud-link-form" hidden>
+<label for="cloud-link">Ссылка для входа из письма</label>
+<p class="muted" id="cloud-link-help">В почте удержи ссылку для входа и выбери «Скопировать ссылку». Вернись в приложение и вставь её сюда.</p>
+<input id="cloud-link" type="password" maxlength="1600" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cloud-link-help" required>
+<button type="submit">Войти по ссылке</button>
 </form>
 <div class="cloud-state" id="cloud-state" role="status">Подключаю дневник…</div>
 <button id="cloud-signout" type="button" hidden>Выйти</button>
@@ -409,5 +422,5 @@ setInterval(()=>{
 </script>
 <script src="./supabase-config.js" defer></script>
 <script src="./meal-calendar.js?v=1" defer></script>
-<script src="./cloud.js?v=2" defer></script>
+<script src="./cloud.js?v=3" defer></script>
 </body></html>
