@@ -3,7 +3,7 @@
 const diary = (() => {
   const guestKey = 'food-v2';
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-  const slots = '(main|main2|salad|protein|soup|dessert|drink|snackProtein)';
+  const slots = '(main|main2|main3|salad|protein|soup|dessert|drink|snackProtein|breakfastBase|breakfastSpread|morningStarter|mealStarter|mealStarterBase|extraStarter)';
   const choicePath = new RegExp('^(checks|chosen)\\.[0-5]:' + slots + '$');
   const drinkPath = /^drinks\.[0-5]\.(water|tea|coffee|cocoa|kombucha)$/;
   const statusPath = /^status\.[0-5]$/;

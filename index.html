@@ -63,12 +63,21 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 <label class="row" style="color:var(--ink)"><input id="water" type="checkbox" onchange="setWater(this.checked)"> <span id="water-hint"></span></label>
 <div class="tip"><b>Как отмечать:</b> сначала выбери блюда, затем нажми «Поел» или «Пропустил» внизу карточки приёма пищи. Галочки у воды и чая означают только, что ты их пил; калории они не рассчитывают.</div><div id="meals"></div></div><div class="panel"><h3>Вечерний контроль</h3><div class="grid"><div><label>Голод вечером (0–10)</label><select class="field" id="hunger" onchange="saveField('hunger',this.value)"></select></div><div><label>Вес, кг</label><input class="field" id="weight" type="number" step=".1" onchange="saveField('weight',this.value)"></div></div><label>Заметка: переедание, сон, никотин, самочувствие</label><textarea class="field" id="note" maxlength="8000" oninput="saveField('note',this.value)"></textarea></div></section>
 <section id="week" hidden><div class="panel"><h2>Неделя без перегруза</h2><p class="muted">Бокс отмечай сам в нужный день. Для редактирования еды нажми на дату — откроется её план.</p><div id="weekList"></div></div></section>
-<section id="recipes" hidden><div class="panel"><h2>Рецепты диетолога</h2><p class="muted">Ингредиенты и приготовление из исходного плана. Раскрой нужный рецепт.</p><div id="recipesList"></div></div></section><section id="catalog" hidden><div class="panel"><h2>Справочник блюд</h2><p class="muted">Все позиции из двух документов. Справочник не нужен для ежедневной отметки — блюда выбираются прямо в плане.</p><input class="field" id="search" placeholder="Поиск по названию" oninput="catalog()"><label>Раздел</label><select class="field" id="cat" onchange="catalog()"></select><div id="catalogList"></div></div></section>
+<section id="recipes" hidden><div class="panel"><h2>Рецепты диетолога</h2><p class="muted">Ингредиенты и приготовление из исходного плана. Раскрой нужный рецепт.</p><div id="recipesList"></div></div></section><section id="catalog" hidden><div class="panel"><h2>Справочник блюд</h2><p class="muted">Ищи блюдо по названию или выбери подборку. Блюда для дневника можно выбрать в карточке приёма пищи.</p><input class="field" id="search" placeholder="Поиск по названию" oninput="catalog()"><label>Раздел</label><select class="field" id="cat" onchange="catalog()"></select><div id="catalogList"></div></div></section>
 <section id="report" hidden><div class="panel"><h2>Недельный отчёт</h2><p class="muted">Скопируй и отправь мне в чат в воскресенье. Автоматического доступа к данным браузера у меня нет.</p><button class="primary" onclick="copyReport()">Скопировать отчёт</button><button onclick="downloadReport()">Скачать .txt</button><pre id="reportText" style="white-space:pre-wrap;font-size:12px;line-height:1.55"></pre></div></section>
 <p class="muted">КБЖУ — ориентиры из плана. Проверяй состав готовых блюд и предупреждения об аллергенах.</p>
-</div></main><script src="./diary.js"></script><script>
+</div></main><script src="./diary.js?v=2"></script><script>
 let items=[], recipes=[], plans={}, macros={}, half=[], full=[], allergen=/(?!)/;
 let planRules=[], guides={}, extras={};
+let foodSupplement = null;
+const supplementFilter = '@supplement';
+const supplementLabels = {
+ breakfastBase:'Хлеб или хлебцы к завтраку', breakfastSpread:'Намазка к завтраку',
+ morningStarter:'Закуска к завтраку', mealStarter:'Закуска к обеду или ужину',
+ proteinMain:'Основное белковое блюдо', extraStarter:'Дополнительная закуска',
+ soup:'Суп к обеду или ужину',
+};
+const supplementalSlots = ['breakfastBase','breakfastSpread','morningStarter','mealStarter','mealStarterBase','extraStarter'];
 function showDashboardPlan(plan){
  const visible=!!plan;
  document.getElementById('dashboard').hidden=!visible;
@@ -83,6 +92,7 @@ function showDashboardPlan(plan){
  planRules=(plan?.rules??[]).map(([pattern,hint])=>[new RegExp(pattern,'i'),hint]);
  guides=plan?.guides??{};
  extras=plan?.extras??{};
+ foodSupplement=plan?.vkusvillSupplement??null;
  document.getElementById('profile-weight').textContent=plan?.weightLabel??'';
  document.getElementById('water-hint').textContent=extras.water??'';
  if(!visible){
@@ -90,7 +100,9 @@ function showDashboardPlan(plan){
   for(const id of ['note','weight','search','cat'])document.getElementById(id).value='';
   return;
  }
- document.getElementById('cat').innerHTML='<option value="">Все категории</option>'+Array.from(new Set(items.map(x=>x.category))).sort().map(x=>'<option>'+esc(x)+'</option>').join('');
+ document.getElementById('cat').innerHTML='<option value="">Все категории</option>'+
+  (foodSupplement?'<option value="'+supplementFilter+'">Подборка ВкусВилл</option>':'')+
+  Array.from(new Set(items.map(x=>x.category))).sort().map(x=>'<option>'+esc(x)+'</option>').join('');
  tab('today');
  render();
 }
@@ -110,12 +122,25 @@ function choose(j,slot,v){change('chosen.'+j+':'+slot,v);render()}
 function mark(j,slot,v){change('checks.'+j+':'+slot,v)}
 function statusMeal(j,v){change('status.'+j,day().status?.[j]===v?'':v);render()}
 function tab(t){for(const x of ['today','week','recipes','catalog','report']){document.getElementById(x).hidden=x!==t;document.querySelector('[data-tab='+x+']').classList.toggle('active',x===t)}if(t==='week')week();if(t==='recipes')showRecipes();if(t==='catalog')catalog();if(t==='report')report()}
+function supplementalRows(group){
+ return foodSupplement?.rows.filter(row=>row.group===group)??[];
+}
 function mealOptions(label,slot){
+ if(supplementalSlots.includes(slot)){
+  const group=slot==='mealStarterBase'?'breakfastBase':slot;
+  return supplementalRows(group).map(row=>({...row,shop:'ВкусВилл',
+   portion:slot==='mealStarterBase'?row.lunchPortion:row.portion}));
+ }
  if(slot==='snackProtein')return [
  {name:'Порция сывороточного протеина',shop:'По плану диетолога'},
  {name:'Протеиновый батончик',shop:'По плану диетолога'},
  {name:'Вяленое мясо',shop:'По плану диетолога'}
  ];
+ if(label==='Завтрак'&&['main2','main3'].includes(slot)){
+  const categories=['Завтрак','Гарнир / продукт','Хлеб и лепёшки','Масла и сыры'];
+  return items.filter(item=>categories.includes(item.category))
+   .sort((a,b)=>a.shop.localeCompare(b.shop,'ru')||a.name.localeCompare(b.name,'ru'));
+ }
  if(slot==='main2')slot='main';
  if(label.startsWith('Коктейль'))return recipes.filter(x=>x.category==='Коктейль'&&x.name.toLowerCase().includes(label.includes('до')?'до':'после')).map(x=>({name:x.name,shop:'Рецепт'}));
  let cats=slot==='main'?(label==='Завтрак'?['Завтрак']:label==='Перекус'?['Перекус','Коктейль']:['Обед','Ужин','Гарнир / продукт','Мясо и птица','Рыба и морепродукты']):({salad:['Салаты'],protein:['Мясо и птица','Рыба и морепродукты','Дополнение'],soup:['Супы'],dessert:['Десерт'],drink:['Напитки']})[slot];
@@ -136,11 +161,44 @@ function rule(name,label,slot){
  if(allergen.test(name))t.push('⚠ Возможный аллерген: проверь состав. При подтверждённой аллергии исключи.');
  return t.join(' ');
 }
+function productLink(item, text) {
+ return item?.url
+  ? '<a target="_blank" rel="noopener noreferrer" href="'+esc(item.url)+'">'+esc(text)+'</a>'
+  : '';
+}
+function portionFor(value, label, slot, option){
+ if(option?.portion)return 'Порция по подборке: '+option.portion;
+ if(label!=='Обед'&&label!=='Ужин')return '';
+ const group=slot==='soup'?'soup':['main','main2','protein'].includes(slot)?'proteinMain':'';
+ const row=supplementalRows(group).find(entry=>entry.name===value);
+ if(!row)return '';
+ return (group==='proteinMain'?'Полная порция по подборке: ':'Порция по подборке: ')+row.portion;
+}
 function slotHtml(j,label,slot,title,required=false){
  const value=day().chosen[j+':'+slot]||'',opts=mealOptions(label,slot);
- const o=opts.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===value?'selected':'')+'>'+esc(x.name)+' · '+esc(x.shop)+'</option>').join('');
- const hint=rule(value,label,slot);const selected=items.find(x=>x.name===value);const link=selected?.url?'<a target="_blank" rel="noopener" href="'+esc(selected.url)+'">Открыть товар в '+esc(selected.shop)+'</a>':'';
- return '<div class="slot"><label>'+title+(required?' · выбрать':' · по желанию')+'</label><div class="slotline"><select class="field" onchange="choose('+j+',\''+slot+'\',this.value)"><option value="">Не выбрано</option>'+o+'</select></div>'+(hint?'<div class="tip '+(allergen.test(value)?'danger':'')+'">'+esc(hint)+'</div>':'')+(value?'<div class="muted">'+(selected?esc(selected.shop):'Рецепт')+' · '+(link||'Ссылки на товар нет')+'</div>':'')+'</div>';
+ const options=opts.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===value?'selected':'')+'>'+
+  esc(x.name)+(x.portion?' · '+esc(x.portion):' · '+esc(x.shop))+'</option>').join('');
+ const option=opts.find(entry=>entry.name===value);
+ const selected=option?.url?option:items.find(entry=>entry.name===value);
+ const link=productLink(selected, 'Открыть товар в '+(selected?.shop??'магазине'));
+ const hint=[rule(value,label,slot),portionFor(value,label,slot,option)].filter(Boolean).join(' ');
+ return '<div class="slot"><label>'+title+(required?' · выбрать':' · по желанию')+'</label>'+
+  '<div class="slotline"><select class="field" aria-label="'+esc(title)+'" onchange="choose('+j+',\''+slot+'\',this.value)">'+
+  '<option value="">Не выбрано</option>'+options+'</select></div>'+
+  (hint?'<div class="tip '+(allergen.test(value)?'danger':'')+'">'+esc(hint)+'</div>':'')+
+  (value?'<div class="muted">'+(selected?esc(selected.shop):'Рецепт')+' · '+(link||'Ссылки на товар нет')+'</div>':'')+'</div>';
+}
+function mealSupplement(j,label){
+ if(!foodSupplement||!['Завтрак','Обед','Ужин'].includes(label))return '';
+ const isBreakfast=label==='Завтрак';
+ const slots=isBreakfast
+  ? [['breakfastBase','Хлеб или хлебцы'],['breakfastSpread','Намазка'],['morningStarter','Закуска к завтраку']]
+  : [['mealStarter','Закуска к обеду или ужину'],['mealStarterBase','Хлеб или хлебцы к намазке']];
+ slots.push(['extraStarter','Дополнительная закуска']);
+ const open=slots.some(([slot])=>day().chosen[j+':'+slot]);
+ const note=foodSupplement.mealNotes[isBreakfast?'breakfast':'lunch'];
+ return '<details'+(open?' open':'')+'><summary>Закуски из подборки ВкусВилл</summary>'+
+  '<div class="tip">'+esc(note)+'</div>'+slots.map(([slot,title])=>slotHtml(j,label,slot,title)).join('')+'</details>';
 }
 function drinkHtml(j){
  const d=day(),v=d.drinks?.[j]||{};
@@ -152,17 +210,27 @@ function setDrink(j,k,v){change('drinks.'+j+'.'+k,v)}
 function mealHtml(x,j){
  const [time,label,kcal]=x;
  let guide=guides[day().type]?.[label]??guides[day().type]?.Коктейль??'';
- let body='<div class="tip">'+guide+'</div>'+slotHtml(j,label,'main',label.startsWith('Коктейль')?'Коктейль':'Основное блюдо',true);if(label==='Завтрак'||label==='Обед')body+=slotHtml(j,label,'main2','Дополнительное блюдо по плану (если предусмотрено)');
+ let body='<div class="tip">'+guide+'</div>'+slotHtml(j,label,'main',label.startsWith('Коктейль')?'Коктейль':'Основное блюдо',true);
+ if(label==='Обед')body+=slotHtml(j,label,'main2','Дополнительное блюдо по плану (если предусмотрено)');
  if(label==='Обед'||label==='Ужин'){
- body+=slotHtml(j,label,'salad','Салат',true);
+ const soupInstead=supplementalRows('soup').some(row=>row.name===day().chosen[j+':soup']);
+ body+=slotHtml(j,label,'salad','Салат',!soupInstead);
  const v=day().chosen[j+':main']||'';
  if(label==='Обед')body+=slotHtml(j,label,'protein',full.some(r=>r.test(v))?'Белковое блюдо — полная порция':'Белковое блюдо — ½ порции',true);
  else if(half.some(r=>r.test(v))||full.some(r=>r.test(v)))body+='<div class="tip"><b>'+(full.some(r=>r.test(v))?'К этому гарниру нужна полная порция мяса или рыбы.':'К этому блюду нужна ½ порции мяса или рыбы.')+'</b> Выбери дополнение ниже.</div>'+slotHtml(j,label,'protein',full.some(r=>r.test(v))?'Белковое блюдо — полная порция':'Белковое блюдо — ½ порции',true); else if(v)body+='<div class="tip"><b>Дополнительное мясо не требуется по указанному правилу.</b> Достаточно основного блюда и предусмотренного салата или супа.</div>'; 
- body+='<details><summary>Дополнительно: суп или белок</summary>';
- 
+ body+='<details'+(day().chosen[j+':soup']?' open':'')+'><summary>Дополнительно: суп</summary>';
+ if(foodSupplement)body+='<div class="tip">'+esc(foodSupplement.mealNotes.soup)+'</div>';
  body+=slotHtml(j,label,'soup','Суп')+'</details>'+drinkHtml(j);
- }else if(label==='Завтрак')body+='<details><summary>Десерт к завтраку — только если указан в плане</summary>'+slotHtml(j,label,'dessert','Десерт')+'<div class="tip">'+esc(extras.breakfast)+'</div></details>'+drinkHtml(j);
+ }else if(label==='Завтрак'){
+  const chosen=day().chosen;
+  body+=slotHtml(j,label,'main2','Дополнительное блюдо');
+  if(chosen[j+':main2']||chosen[j+':main3'])body+=slotHtml(j,label,'main3','Ещё одно дополнительное блюдо');
+  body+=slotHtml(j,label,'dessert','Сладкое по плану');
+  if(chosen[j+':dessert']&&extras.breakfast)body+='<div class="tip">'+esc(extras.breakfast)+'</div>';
+  body+=drinkHtml(j);
+ }
  else if(label==='Перекус')body+=(/милкшейк|коктейль/i.test(day().chosen[j+':main']||'')?'':slotHtml(j,label,'snackProtein','Дополнение: протеин / батончик / вяленое мясо'))+'<div class="tip">'+esc(extras.snack)+'</div>'+drinkHtml(j);
+ body+=mealSupplement(j,label);
  if(label==='Перекус')body+='<div class="tip">'+esc(extras.snackPrompt)+'</div>';
  if(label.startsWith('Коктейль'))body+=drinkHtml(j);
  if(label.startsWith('Коктейль')){let r=recipes.find(z=>z.name===day().chosen[j+':main']);if(r)body+='<div class="tip">'+esc(r.recipe)+'</div>'}
@@ -186,8 +254,29 @@ function showRecipes(){
  const list=document.getElementById('recipesList');
  list.innerHTML=recipes.map((r,i)=>'<details class="recipe-card"><summary>'+esc(r.name)+' <span class="muted">'+esc(r.kcal||'')+'</span></summary><p class="muted">'+esc(r.day||'')+' · '+esc(r.time||'')+'</p><div class="recipe-text">'+esc(r.recipe||'См. оригинальный план')+'</div></details>').join('');
 }
-function catalog(){let q=document.getElementById('search').value.toLowerCase(),cat=document.getElementById('cat').value;let filtered=items.filter(x=>(!cat||x.category===cat)&&x.name.toLowerCase().includes(q));document.getElementById('catalogList').innerHTML='<p class="muted">Найдено: '+filtered.length+'</p>'+filtered.map(x=>'<details><summary>'+esc(x.name)+'</summary><p class="muted">'+esc(x.category)+' · '+esc(x.shop)+'</p>'+(x.url?'<a target="_blank" rel="noopener" href="'+esc(x.url)+'">Посмотреть состав у магазина</a>':'')+(allergen.test(x.name)?'<p class="tip danger">Возможный аллерген — проверь состав.</p>':'')+'</details>').join('')}
-function reportText(){let start=monday(date),lines=['Недельный отчёт по питанию'];for(let i=0;i<7;i++){let dt=new Date(start);dt.setDate(dt.getDate()+i);let k=iso(dt),d=dFor(k);lines.push('',k+' — '+d.type+'; вода: '+(d.water?'да':'не отмечено')+'; вес: '+(d.weight||'—')+'; голод: '+(d.hunger||'—'));plans[d.type].forEach((p,j)=>{let slots=['main','main2','salad','protein','soup','dessert','drink','snackProtein'];let selected=slots.filter(z=>d.chosen[j+':'+z]).map(z=>d.chosen[j+':'+z]+(d.checks[j+':'+z]?' [съедено]':' [не отмечено]'));lines.push(p[0]+' '+p[1]+' ('+({ate:'поел',skip:'пропустил'}[(d.status||{})[j]]||'не отмечено')+'): '+(selected.join('; ')||'не заполнено'))});if(d.drinks)lines.push('Напитки: '+Object.entries(d.drinks).map(([j,v])=>plans[d.type][j]?.[1]+': '+[v.water?'вода':'',v.tea?'чай':'',v.coffee?'кофе':'',v.cocoa?'какао на молоке':'',v.kombucha?'комбуча':''].filter(Boolean).join(', ')).join('; '));if(d.note)lines.push('Заметка: '+d.note)}return lines.join('\n')}
+function catalog(){
+ const query=document.getElementById('search').value.toLowerCase();
+ const category=document.getElementById('cat').value;
+ const supplementRows=foodSupplement?.rows??[];
+ const matching=items.filter(item=>{
+  const rows=supplementRows.filter(row=>row.name===item.name&&item.shop==='ВкусВилл');
+  return (!category||item.category===category||(category===supplementFilter&&rows.length))&&
+   (item.name.toLowerCase().includes(query)||rows.some(row=>row.sourceName.toLowerCase().includes(query)));
+ });
+ const note=category===supplementFilter&&foodSupplement
+  ? '<details class="recipe-card"><summary>Рекомендации из подборки</summary>'+
+    foodSupplement.notes.map(line=>'<p>'+esc(line)+'</p>').join('')+'</details>'
+  : '';
+ const cards=matching.map(item=>{
+  const rows=supplementRows.filter(row=>row.name===item.name&&item.shop==='ВкусВилл');
+  const portions=rows.length?'<ul>'+rows.map(row=>'<li>'+esc(supplementLabels[row.group]+' — '+row.portion)+'</li>').join('')+'</ul>':'';
+  return '<details><summary>'+esc(item.name)+'</summary><p class="muted">'+esc(item.category+' · '+item.shop)+'</p>'+
+   portions+productLink(item.url?item:rows[0], 'Посмотреть состав у магазина')+
+   (allergen.test(item.name)?'<p class="tip danger">Возможный аллерген — проверь состав.</p>':'')+'</details>';
+ });
+ document.getElementById('catalogList').innerHTML=note+'<p class="muted">Найдено: '+matching.length+'</p>'+cards.join('');
+}
+function reportText(){let start=monday(date),lines=['Недельный отчёт по питанию'];for(let i=0;i<7;i++){let dt=new Date(start);dt.setDate(dt.getDate()+i);let k=iso(dt),d=dFor(k);lines.push('',k+' — '+d.type+'; вода: '+(d.water?'да':'не отмечено')+'; вес: '+(d.weight||'—')+'; голод: '+(d.hunger||'—'));plans[d.type].forEach((p,j)=>{let slots=['main','main2','main3','salad','protein','soup','dessert','drink','snackProtein',...supplementalSlots];let selected=slots.filter(z=>d.chosen[j+':'+z]).map(z=>d.chosen[j+':'+z]+(d.checks[j+':'+z]?' [съедено]':' [не отмечено]'));lines.push(p[0]+' '+p[1]+' ('+({ate:'поел',skip:'пропустил'}[(d.status||{})[j]]||'не отмечено')+'): '+(selected.join('; ')||'не заполнено'))});if(d.drinks)lines.push('Напитки: '+Object.entries(d.drinks).map(([j,v])=>plans[d.type][j]?.[1]+': '+[v.water?'вода':'',v.tea?'чай':'',v.coffee?'кофе':'',v.cocoa?'какао на молоке':'',v.kombucha?'комбуча':''].filter(Boolean).join(', ')).join('; '));if(d.note)lines.push('Заметка: '+d.note)}return lines.join('\n')}
 function report(){document.getElementById('reportText').textContent=reportText()}
 function copyReport(){navigator.clipboard.writeText(reportText()).then(()=>alert('Отчёт скопирован')).catch(()=>alert('Копирование недоступно: выдели текст вручную'))}
 function downloadReport(){const blob=new Blob([reportText()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='отчёт_питание_'+date+'.txt';a.click();URL.revokeObjectURL(a.href)}
