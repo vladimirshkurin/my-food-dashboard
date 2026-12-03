@@ -11,6 +11,14 @@
 .day-focus button{margin-top:8px}
 .day-progress{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
 .day-progress span,.meal-status{background:#f1f5f1;color:#345a47;padding:4px 9px;border-radius:7px;font-size:13px;font-weight:650}
+.consumed{margin:14px 0 16px}
+.consumed .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.consumed .stat strong{font-size:clamp(16px,3vw,23px)}
+.consumed p,.consumed ul{margin:7px 0}
+.consumed details{font-size:14px;padding:7px 0}
+.consumed ul{padding-left:22px}
+.serving-input{display:flex;align-items:center;gap:8px;margin-top:8px}
+.serving-input .field{width:7.5rem;padding:6px 9px}
 .meal-status[data-status=skip]{background:#f6eeea;color:#754638}
 .details-row{margin:10px 0;border-top:0;padding:0}
 .details-row>summary{padding:9px 0;font-weight:650}
@@ -37,6 +45,7 @@
 .report-controls select{width:auto;margin-left:5px}
 #reportText{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border:1px solid var(--line);padding:14px;border-radius:10px;background:#f8faf8}
 @media(max-width:600px){
+ .consumed .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .day-focus{padding:15px}
  .meal-card>summary{grid-template-columns:48px minmax(0,1fr) auto;gap:6px}
  .meal-status{font-size:11px;padding:4px 6px}

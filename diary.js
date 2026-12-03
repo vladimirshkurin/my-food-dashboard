@@ -5,6 +5,7 @@ const diary = (() => {
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   const slots = '(main|main2|main3|salad|protein|soup|dessert|drink|snackProtein|breakfastBase|breakfastSpread|morningStarter|mealStarter|mealStarterBase|extraStarter)';
   const choicePath = new RegExp('^(checks|chosen)\\.[0-5]:' + slots + '$');
+  const servingPath = new RegExp('^servings\\.[0-5]:' + slots + '$');
   const drinkPath = /^drinks\.[0-5]\.(water|tea|coffee|cocoa|kombucha)$/;
   const statusPath = /^status\.[0-5]$/;
   let key = guestKey;
@@ -37,6 +38,9 @@ const diary = (() => {
       return (path === 'water' || choicePath.test(path) || drinkPath.test(path)) && typeof value === 'boolean';
     }
     if (choicePath.test(path)) return typeof value === 'string';
+    if (servingPath.test(path)) return value === null ||
+      (!!value && typeof value.name === 'string' && value.name.length > 0 && value.name.length <= 500 &&
+        ['г', 'мл'].includes(value.unit) && Number.isFinite(value.amount) && value.amount >= 0.01 && value.amount <= 10000);
     if (statusPath.test(path)) return ['', 'ate', 'skip'].includes(value);
     return false;
   }
@@ -119,7 +123,7 @@ const diary = (() => {
       datePattern.test(date) && Number.isFinite(Date.parse(date)) &&
       new Date(date).toISOString().slice(0, 10) === date
     ).map(([date, data]) => [date, flatten(data)]).filter(([, patches]) =>
-      patches.some(([path, value]) => value !== '' && value !== false &&
+      patches.some(([path, value]) => value !== '' && value !== false && value !== null &&
         !(path === 'type' && value === 'Обычный') && !(path === 'hunger' && String(value) === '0'))
     );
   }
