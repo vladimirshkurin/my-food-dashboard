@@ -101,7 +101,6 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
     <p class="muted" id="calendar-status" role="status"></p>
   </details>
   <div id="meals" aria-label="Приёмы пищи"></div>
-  <details class="details-row"><summary>Целевые КБЖУ</summary><div id="macro"></div></details>
 </div>
 <div class="panel" id="evening-control">
   <h3>Вечерний контроль</h3>
@@ -163,7 +162,7 @@ function showDashboardPlan(plan){
  if(!visible){
   renderedMealPlan='';
   mealLog=[];
-  for(const id of ['meals','macro','weekList','recipesList','catalogList','reportText','day-focus','day-progress','report-summary','consumed-values','consumed-note','consumed-missing'])document.getElementById(id).replaceChildren();
+  for(const id of ['meals','weekList','recipesList','catalogList','reportText','day-focus','day-progress','report-summary','consumed-values','consumed-note','consumed-missing'])document.getElementById(id).replaceChildren();
   for(const id of ['note','weight','search','cat'])document.getElementById(id).value='';
   return;
  }
@@ -439,9 +438,11 @@ function renderConsumed(d){
   ...drinkOptions.slice(2).filter(([key])=>d.drinks?.[index]?.[key]).map(([,name])=>({label,name,values:{}})),
  ]);
  const {totals,incomplete}=foodProduct.summarize(entries);
- document.getElementById('consumed-values').innerHTML=nutritionLabels.map(([key,label,unit])=>{
+ document.getElementById('consumed-values').innerHTML=nutritionLabels.map(([key,label,unit],index)=>{
   const value=totals[key]?foodProduct.range(...totals[key])+' '+unit:entries.length?'—':'0 '+unit;
-  return '<div class="stat"><span class="muted">'+label+'</span><strong>'+esc(value)+'</strong></div>';
+  const target=macros[d.type]?.[index];
+  const goal=Number.isFinite(target)?'<span class="muted">Цель '+esc(foodProduct.range(target,target)+' '+unit)+'</span>':'';
+  return '<div class="stat"><span class="muted">'+label+'</span><strong>'+esc(value)+'</strong>'+goal+'</div>';
  }).join('');
  document.getElementById('consumed-note').textContent=!entries.length
   ? 'Итог обновится после отметки «Поел».'
@@ -455,7 +456,6 @@ function renderConsumed(d){
 function render(){
  if(document.getElementById('dashboard').hidden)return;
  const d=day();document.getElementById('date').value=date;document.getElementById('type').value=d.type;
- const m=macros[d.type];document.getElementById('macro').innerHTML='<div class="grid">'+[['Калории',m[0]+' ккал'],['Белки',m[1]+' г'],['Жиры',m[2]+' г'],['Углеводы',m[3]+' г']].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div>';
  const mealPlan=plans[d.type], planKey=date+':'+d.type;
  const open=renderedMealPlan===planKey
   ? [...document.querySelectorAll('#meals > .meal-card[open]')].map(card=>Number(card.dataset.meal))
