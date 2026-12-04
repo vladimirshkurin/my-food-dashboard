@@ -44,6 +44,16 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 <header><h1>Моя карта питания</h1><div class="row" id="dashboard-date" hidden><label style="color:white">Дата <input id="date" type="date" onchange="setDate(this.value)"></label><span class="tag" id="profile-weight"></span></div></header>
 <section class="cloud-panel" id="cloud-panel">
 <h3>Синхронизация iPhone и ПК</h3>
+<details id="cloud-password-options" hidden>
+<summary>Войти по паролю</summary>
+<form id="cloud-password-form">
+<label for="cloud-password-email">Почта аккаунта</label>
+<input id="cloud-password-email" name="username" type="email" autocomplete="username" autocapitalize="off" required>
+<label for="cloud-password">Пароль</label>
+<input id="cloud-password" name="password" type="password" autocomplete="current-password" required>
+<button id="cloud-password-submit" type="submit">Войти</button>
+</form>
+</details>
 <form id="cloud-login" hidden>
 <label for="cloud-email">Почта для входа</label>
 <input id="cloud-email" type="email" placeholder="you@example.com" autocomplete="email" required>
@@ -543,5 +553,5 @@ setInterval(()=>{
 </script>
 <script src="./supabase-config.js" defer></script>
 <script src="./meal-calendar.js?v=1" defer></script>
-<script src="./cloud.js?v=5" defer></script>
+<script src="./cloud.js?v=6" defer></script>
 </body></html>

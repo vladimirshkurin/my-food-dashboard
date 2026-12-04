@@ -3,6 +3,7 @@
 (() => {
   const element = id => document.getElementById(id);
   const login = element('cloud-login');
+  const passwordOptions = element('cloud-password-options');
   const codeForm = element('cloud-code');
   const codeOptions = element('cloud-code-options');
   const linkForm = element('cloud-link-form');
@@ -46,11 +47,14 @@
     const userId = session?.user?.id;
     retrySession.hidden = true;
     login.hidden = !client || !!userId;
+    passwordOptions.hidden = !client || !!userId;
     signout.hidden = !userId;
     codeOptions.hidden = !!userId || !emailForCode;
     linkForm.hidden = !client || !!userId || !isStandalone;
     if (userId) {
       element('cloud-link').value = '';
+      element('cloud-password').value = '';
+      passwordOptions.open = false;
       codeOptions.open = false;
       if (emailForCode) rememberEmailRequest('');
     }
@@ -178,6 +182,29 @@
     } finally {
       if (sent) setTimeout(() => { button.disabled = false; }, 60000);
       else button.disabled = false;
+    }
+  });
+
+  element('cloud-password-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = element('cloud-password-submit');
+    const input = element('cloud-password');
+    if (!client || active || button.disabled) return;
+    button.disabled = true;
+    try {
+      const {data, error} = await client.auth.signInWithPassword({
+        email: element('cloud-password-email').value.trim(),
+        password: input.value,
+      });
+      if (error || !data.session) throw error ?? new Error();
+      setSession(data.session);
+    } catch (error) {
+      if (error.status === 429) message('Слишком много попыток входа. Попробуй позже.');
+      else if (!navigator.onLine || error.name === 'AuthRetryableFetchError') message('Нет связи со службой входа. Проверь интернет.');
+      else message('Вход не удался. Проверь почту и пароль.');
+    } finally {
+      input.value = '';
+      button.disabled = false;
     }
   });
 
