@@ -4,6 +4,10 @@
   const element = id => document.getElementById(id);
   const login = element('cloud-login');
   const passwordOptions = element('cloud-password-options');
+  const passkeySignIn = element('cloud-passkey-sign-in');
+  const passkeySetup = element('cloud-passkey-setup');
+  const passkeyRegister = element('cloud-passkey-register');
+  const passkeyState = element('cloud-passkey-state');
   const codeForm = element('cloud-code');
   const codeOptions = element('cloud-code-options');
   const linkForm = element('cloud-link-form');
@@ -12,6 +16,10 @@
   const signout = element('cloud-signout');
   const localImport = element('cloud-import-local');
   const message = text => { element('cloud-state').textContent = text; };
+  const passkeyMessage = text => {
+    passkeyState.textContent = text;
+    passkeyState.hidden = !text;
+  };
   const importMessage = text => { element('cloud-import-state').textContent = text; };
   const refresh = () => {
     render();
@@ -48,6 +56,10 @@
     retrySession.hidden = true;
     login.hidden = !client || !!userId;
     passwordOptions.hidden = !client || !!userId;
+    const supportsPasskeys = !!window.PublicKeyCredential && typeof client?.auth.signInWithPasskey === 'function';
+    passkeySignIn.hidden = !supportsPasskeys || !!userId;
+    passkeySetup.hidden = !supportsPasskeys || !userId;
+    if (active?.id !== userId) passkeyMessage('');
     signout.hidden = !userId;
     codeOptions.hidden = !!userId || !emailForCode;
     linkForm.hidden = !client || !!userId || !isStandalone;
@@ -184,6 +196,40 @@
       else button.disabled = false;
     }
   });
+
+  passkeySignIn.addEventListener('click', async () => {
+    passkeySignIn.disabled = true;
+    passkeyMessage('Выберите ключ доступа в окне устройства…');
+    try {
+      const {data, error} = await client.auth.signInWithPasskey();
+      if (error || !data.session) throw error ?? new Error();
+      setSession(data.session);
+    } catch (error) {
+      passkeyMessage(passkeyError(error, 'Не удалось войти. Если ключа ещё нет на iPhone, создайте его из открытого дневника на компьютере.'));
+    } finally {
+      passkeySignIn.disabled = false;
+    }
+  });
+
+  passkeyRegister.addEventListener('click', async () => {
+    passkeyRegister.disabled = true;
+    passkeyMessage('Выберите, где сохранить ключ доступа…');
+    try {
+      const {data, error} = await client.auth.registerPasskey();
+      if (error || !data?.id) throw error ?? new Error();
+      passkeyMessage('Ключ сохранён. Теперь можно войти с ним в дневник.');
+    } catch (error) {
+      passkeyMessage(passkeyError(error, 'Не удалось создать ключ. Проверьте, что устройство поддерживает ключи доступа, и попробуйте снова.'));
+    } finally {
+      passkeyRegister.disabled = false;
+    }
+  });
+
+  function passkeyError(error, fallback) {
+    if (!navigator.onLine || error.name === 'AuthRetryableFetchError') return 'Не удалось подключиться. Проверьте интернет и повторите попытку.';
+    if (error.status === 429) return 'Слишком много попыток. Попробуйте позже.';
+    return fallback;
+  }
 
   element('cloud-password-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -383,6 +429,7 @@
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
+          experimental: {passkey: true},
         },
       });
       client.auth.onAuthStateChange((event, session) => {

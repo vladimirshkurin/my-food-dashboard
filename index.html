@@ -32,7 +32,7 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 .stat{background:#f0f5f0;border:1px solid #e0e9e1;border-radius:13px}.stat strong{font-size:23px}
 .tag{background:#e8f0ea;color:#204e38;font-weight:650}
 @media(max-width:600px){main{padding:10px 10px 80px}header{padding:20px 17px}.meal{padding:14px}.mealactions{grid-template-columns:1fr 1fr}.mealactions button{font-size:14px;padding:11px 6px}nav button{padding:9px 13px}}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js" integrity="sha384-sswy/fskVqlKgAPomlHiO13oYoOHIdx4y/lsMDp/rQ3loCXIcRpV4U4rp2TVCqKj" crossorigin="anonymous" defer></script>
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.js" integrity="sha384-OMZvx3Vy2g+m2/bV7wq4vKCSjS3P2+OVcOXSaqWaoK3ZoSAHaje1LSM9FK4MNk2J" crossorigin="anonymous" defer></script>
 <style>
 .cloud-panel{background:#fff;border:1px solid #dfe7df;border-radius:15px;padding:14px;margin:12px 0}
 .cloud-panel input{width:100%;padding:10px;border:1px solid #cdd9cf;border-radius:9px;margin:5px 0}
@@ -44,6 +44,12 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 <header><h1>Моя карта питания</h1><div class="row" id="dashboard-date" hidden><label style="color:white">Дата <input id="date" type="date" onchange="setDate(this.value)"></label><span class="tag" id="profile-weight"></span></div></header>
 <section class="cloud-panel" id="cloud-panel">
 <h3>Синхронизация iPhone и ПК</h3>
+<button id="cloud-passkey-sign-in" type="button" hidden>Войти с ключом доступа</button>
+<div id="cloud-passkey-setup" hidden>
+<button id="cloud-passkey-register" type="button">Создать ключ доступа</button>
+<p class="muted">Чтобы сохранить ключ на iPhone, при создании с компьютера выберите другой телефон или планшет, если браузер предложит этот вариант. Отсканируйте QR-код камерой iPhone.</p>
+</div>
+<div class="cloud-state" id="cloud-passkey-state" role="status" hidden></div>
 <details id="cloud-password-options" hidden>
 <summary>Войти по паролю</summary>
 <form id="cloud-password-form">
@@ -553,5 +559,5 @@ setInterval(()=>{
 </script>
 <script src="./supabase-config.js" defer></script>
 <script src="./meal-calendar.js?v=1" defer></script>
-<script src="./cloud.js?v=6" defer></script>
+<script src="./cloud.js?v=7" defer></script>
 </body></html>
