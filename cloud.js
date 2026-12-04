@@ -4,7 +4,9 @@
   const element = id => document.getElementById(id);
   const login = element('cloud-login');
   const codeForm = element('cloud-code');
+  const codeOptions = element('cloud-code-options');
   const linkForm = element('cloud-link-form');
+  const retrySession = element('cloud-retry-session');
   const isStandalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const signout = element('cloud-signout');
   const localImport = element('cloud-import-local');
@@ -18,19 +20,41 @@
   let client;
   let active;
   let started = false;
-  let emailForCode = '';
+  const emailRequestKey = 'my-food-dashboard:email-request';
+  let emailForCode = readEmailRequest();
   let timer;
+
+  function readEmailRequest() {
+    try {
+      const request = JSON.parse(localStorage.getItem(emailRequestKey));
+      if (typeof request?.email === 'string' && request.expiresAt > Date.now()) return request.email;
+      localStorage.removeItem(emailRequestKey);
+    } catch { /* Link sign-in still works if browser storage is unavailable. */ }
+    return '';
+  }
+
+  function rememberEmailRequest(email) {
+    emailForCode = email;
+    try {
+      if (email) localStorage.setItem(emailRequestKey, JSON.stringify({email, expiresAt: Date.now() + 3600000}));
+      else localStorage.removeItem(emailRequestKey);
+    } catch { /* An active form can keep using the email in memory. */ }
+  }
 
   function setSession(session) {
     started = true;
     const userId = session?.user?.id;
+    retrySession.hidden = true;
     login.hidden = !client || !!userId;
     signout.hidden = !userId;
-    codeForm.hidden = !!userId || !emailForCode;
+    codeOptions.hidden = !!userId || !emailForCode;
     linkForm.hidden = !client || !!userId || !isStandalone;
-    if (userId) element('cloud-link').value = '';
+    if (userId) {
+      element('cloud-link').value = '';
+      codeOptions.open = false;
+      if (emailForCode) rememberEmailRequest('');
+    }
     if (active?.id === userId && active) return;
-    if (!userId && !active && emailForCode) return;
 
     active = userId ? {id: userId, running: false, requested: false} : undefined;
     diary.setAccount(userId);
@@ -39,7 +63,7 @@
     localImport.hidden = !userId || !diary.hasLocalEntries();
     refresh();
     message(userId ? 'Подключаю синхронизацию…' :
-      client ? 'Войди с одной и той же почтой на обоих устройствах.' :
+      client ? (isStandalone ? 'Войди один раз прямо в приложении «Питание».' : 'Войди с одной и той же почтой на обоих устройствах.') :
         'Записи сохраняются в этом браузере.');
     if (active) schedule(0);
   }
@@ -136,16 +160,31 @@
         email, options: {emailRedirectTo, shouldCreateUser: false},
       });
       if (error) throw error;
-      emailForCode = email;
-      codeForm.hidden = false;
-      message(isStandalone ? 'Письмо отправлено. Скопируй ссылку из письма или введи код, если он указан.' :
-        'Открой ссылку из письма или введи код, если он указан.');
+      rememberEmailRequest(email);
+      codeOptions.hidden = false;
+      message(isStandalone ? 'Письмо отправлено. Скопируй ссылку и вставь её в поле выше.' :
+        'Письмо отправлено. Открой ссылку из письма.');
     } catch (error) {
       message(error.status === 429 ? 'Подожди минуту перед повторным запросом.' :
         'Письмо не отправлено. Проверь адрес и наличие доступа к дневнику.');
     } finally {
       button.disabled = false;
     }
+  });
+
+  const pasteLink = element('cloud-paste-link');
+  pasteLink.hidden = !navigator.clipboard?.readText;
+  pasteLink.addEventListener('click', async () => {
+    const input = element('cloud-link');
+    try {
+      input.value = (await navigator.clipboard.readText()).trim();
+      if (input.value) {
+        message('Ссылка вставлена. Нажми «Войти по ссылке».');
+        return;
+      }
+    } catch { /* iOS may require using the input's native Paste action. */ }
+    input.focus();
+    message('Удержи поле «Ссылка для входа из письма» и выбери «Вставить».');
   });
 
   codeForm.addEventListener('submit', async event => {
@@ -158,7 +197,7 @@
         email: emailForCode, token: input.value.trim(), type: 'email',
       });
       if (error) throw error;
-      emailForCode = '';
+      rememberEmailRequest('');
       input.value = '';
       setSession(data.session);
     } catch {
@@ -170,7 +209,7 @@
 
   linkForm.addEventListener('submit',async event => {
     event.preventDefault();
-    const button = linkForm.querySelector('button');
+    const button = linkForm.querySelector('button[type="submit"]');
     const input = element('cloud-link');
     let url;
     try {
@@ -189,7 +228,6 @@
     try {
       const {data,error} = await client.auth.verifyOtp({token_hash:tokenHash,type});
       if (error || !data.session) throw error ?? new Error();
-      emailForCode = '';
       setSession(data.session);
     } catch {
       message('Ссылка устарела или уже использована. Запроси новое письмо и скопируй ссылку, не открывая её.');
@@ -203,7 +241,7 @@
     try {
       const {error} = await client.auth.signOut({scope: 'local'});
       if (error) throw error;
-      emailForCode = '';
+      rememberEmailRequest('');
       element('cloud-email').value = '';
       setSession(null);
     } catch {
@@ -263,6 +301,34 @@
   });
   setInterval(() => { if (!document.hidden) schedule(0); }, 20000);
 
+  async function restoreSession(authError = false) {
+    retrySession.disabled = true;
+    try {
+      const {data, error} = await client.auth.getSession();
+      if (error) throw error;
+      setSession(data.session);
+      if (authError) {
+        history.replaceState(history.state, '', location.pathname);
+        if (!data.session) message('Ссылка устарела или уже использована. Запроси новое письмо.');
+      }
+    } catch (error) {
+      if (!navigator.onLine || error?.name === 'AuthRetryableFetchError') {
+        retrySession.hidden = false;
+        message('Не удалось подключиться. Когда интернет появится, приложение попробует восстановить вход.');
+      } else {
+        setSession(null);
+        message('Сеанс не удалось открыть. Попробуй снова войти по почте.');
+      }
+    } finally {
+      retrySession.disabled = false;
+    }
+  }
+
+  retrySession.addEventListener('click', () => restoreSession());
+  window.addEventListener('online', () => {
+    if (!retrySession.hidden && !retrySession.disabled) restoreSession();
+  });
+
   async function initialise() {
     const {url, publishableKey} = supabaseConfig;
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) ||
@@ -286,13 +352,7 @@
       client.auth.onAuthStateChange((event, session) => {
         if (event !== 'INITIAL_SESSION') setTimeout(() => setSession(session), 0);
       });
-      const {data, error} = await client.auth.getSession();
-      if (error) throw error;
-      setSession(data.session);
-      if (authError) {
-        history.replaceState(history.state, '', location.pathname);
-        message('Ссылка устарела или уже использована. Запроси новое письмо.');
-      }
+      await restoreSession(authError);
     } catch {
       setSession(null);
       message('Сеанс не удалось открыть. Попробуй снова войти по почте.');

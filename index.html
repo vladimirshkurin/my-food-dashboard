@@ -47,20 +47,25 @@ nav{margin:16px 0;gap:8px;flex-wrap:wrap}nav button{padding:10px 17px;font-weigh
 <form id="cloud-login" hidden>
 <label for="cloud-email">Почта для входа</label>
 <input id="cloud-email" type="email" placeholder="you@example.com" autocomplete="email" required>
-<button id="cloud-connect" type="submit">Получить письмо для входа</button>
+<button id="cloud-connect" type="submit">Получить ссылку для входа</button>
 </form>
-<form id="cloud-code" hidden>
+<form id="cloud-link-form" hidden>
+<label for="cloud-link">Ссылка для входа из письма</label>
+<p class="muted" id="cloud-link-help">Удержи ссылку в письме и выбери «Скопировать ссылку». Затем открой «Питание» с экрана «Домой» и вставь её сюда. Вход сохранится в приложении.</p>
+<input id="cloud-link" type="password" maxlength="1600" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cloud-link-help" required>
+<button id="cloud-paste-link" type="button" hidden>Вставить ссылку</button>
+<button type="submit">Войти по ссылке</button>
+</form>
+<details id="cloud-code-options" hidden>
+<summary>В письме пришёл цифровой код</summary>
+<form id="cloud-code">
 <label for="cloud-otp">Код из письма</label>
 <input id="cloud-otp" inputmode="numeric" pattern="[0-9]{6,10}" autocomplete="one-time-code" required>
 <button type="submit">Войти по коду</button>
 </form>
-<form id="cloud-link-form" hidden>
-<label for="cloud-link">Ссылка для входа из письма</label>
-<p class="muted" id="cloud-link-help">В почте удержи ссылку для входа и выбери «Скопировать ссылку». Вернись в приложение и вставь её сюда.</p>
-<input id="cloud-link" type="password" maxlength="1600" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cloud-link-help" required>
-<button type="submit">Войти по ссылке</button>
-</form>
+</details>
 <div class="cloud-state" id="cloud-state" role="status">Подключаю дневник…</div>
+<button id="cloud-retry-session" type="button" hidden>Повторить подключение</button>
 <button id="cloud-signout" type="button" hidden>Выйти</button>
 <details>
 <summary>Перенос и резервная копия</summary>
@@ -538,5 +543,5 @@ setInterval(()=>{
 </script>
 <script src="./supabase-config.js" defer></script>
 <script src="./meal-calendar.js?v=1" defer></script>
-<script src="./cloud.js?v=3" defer></script>
+<script src="./cloud.js?v=4" defer></script>
 </body></html>
