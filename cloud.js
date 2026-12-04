@@ -152,7 +152,9 @@
   login.addEventListener('submit', async event => {
     event.preventDefault();
     const button = element('cloud-connect');
+    if (button.disabled) return;
     button.disabled = true;
+    let sent = false;
     try {
       const email = element('cloud-email').value.trim();
       const emailRedirectTo = new URL('./', location.href).href;
@@ -160,15 +162,22 @@
         email, options: {emailRedirectTo, shouldCreateUser: false},
       });
       if (error) throw error;
+      sent = true;
       rememberEmailRequest(email);
       codeOptions.hidden = false;
       message(isStandalone ? 'Письмо отправлено. Скопируй ссылку и вставь её в поле выше.' :
         'Письмо отправлено. Открой ссылку из письма.');
     } catch (error) {
-      message(error.status === 429 ? 'Подожди минуту перед повторным запросом.' :
-        'Письмо не отправлено. Проверь адрес и наличие доступа к дневнику.');
+      if (error.code === 'over_email_send_rate_limit') {
+        message('Служба почты достигла лимита. Попробуй последнюю неиспользованную ссылку, если она ещё действует, или запроси новую позже.');
+      } else if (error.status === 429) {
+        message('Слишком много запросов подряд. Подожди минуту перед повторным запросом.');
+      } else {
+        message('Письмо не отправлено. Проверь адрес и наличие доступа к дневнику.');
+      }
     } finally {
-      button.disabled = false;
+      if (sent) setTimeout(() => { button.disabled = false; }, 60000);
+      else button.disabled = false;
     }
   });
 
