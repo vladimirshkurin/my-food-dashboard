@@ -7,12 +7,14 @@
   const passkeySignIn = element('cloud-passkey-sign-in');
   const passkeySetup = element('cloud-passkey-setup');
   const passkeyRegister = element('cloud-passkey-register');
+  const passkeyPhone = element('cloud-passkey-phone');
   const passkeyState = element('cloud-passkey-state');
   const codeForm = element('cloud-code');
   const codeOptions = element('cloud-code-options');
   const linkForm = element('cloud-link-form');
   const retrySession = element('cloud-retry-session');
   const isStandalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const isIPhone = /iPhone/i.test(navigator.userAgent);
   const signout = element('cloud-signout');
   const localImport = element('cloud-import-local');
   const message = text => { element('cloud-state').textContent = text; };
@@ -32,6 +34,11 @@
   const emailRequestKey = 'my-food-dashboard:email-request';
   let emailForCode = readEmailRequest();
   let timer;
+
+  if (isIPhone) {
+    passkeySignIn.textContent = 'Войти через Face ID';
+    passkeyRegister.textContent = 'Настроить Face ID на этом iPhone';
+  }
 
   function readEmailRequest() {
     try {
@@ -59,6 +66,9 @@
     const supportsPasskeys = !!window.PublicKeyCredential && typeof client?.auth.signInWithPasskey === 'function';
     passkeySignIn.hidden = !supportsPasskeys || !!userId;
     passkeySetup.hidden = !supportsPasskeys || !userId;
+    passkeyPhone.hidden = isIPhone ||
+      typeof window.PublicKeyCredential?.parseCreationOptionsFromJSON !== 'function' ||
+      typeof window.PublicKeyCredential?.prototype.toJSON !== 'function';
     if (active?.id !== userId) passkeyMessage('');
     signout.hidden = !userId;
     codeOptions.hidden = !!userId || !emailForCode;
@@ -205,7 +215,9 @@
       if (error || !data.session) throw error ?? new Error();
       setSession(data.session);
     } catch (error) {
-      passkeyMessage(passkeyError(error, 'Не удалось войти. Если ключа ещё нет на iPhone, создайте его из открытого дневника на компьютере.'));
+      passkeyMessage(passkeyError(error, isIPhone
+        ? 'Не удалось войти. Если ключа нет в приложении «Пароли» на iPhone, в открытом дневнике на ПК нажмите «Подключить iPhone по QR-коду».'
+        : 'Не удалось войти с ключом доступа. Попробуйте ещё раз или войдите по почте.'));
     } finally {
       passkeySignIn.disabled = false;
     }
@@ -213,6 +225,7 @@
 
   passkeyRegister.addEventListener('click', async () => {
     passkeyRegister.disabled = true;
+    passkeyPhone.disabled = true;
     passkeyMessage('Выберите, где сохранить ключ доступа…');
     try {
       const {data, error} = await client.auth.registerPasskey();
@@ -221,6 +234,33 @@
     } catch (error) {
       passkeyMessage(passkeyError(error, 'Не удалось создать ключ. Проверьте, что устройство поддерживает ключи доступа, и попробуйте снова.'));
     } finally {
+      passkeyRegister.disabled = false;
+      passkeyPhone.disabled = false;
+    }
+  });
+
+  passkeyPhone.addEventListener('click', async () => {
+    passkeyPhone.disabled = true;
+    passkeyRegister.disabled = true;
+    passkeyMessage('Откройте камеру iPhone и отсканируйте QR-код в окне браузера.');
+    try {
+      const {data: registration, error: startError} = await client.auth.passkey.startRegistration();
+      if (startError || !registration) throw startError ?? new Error();
+      const publicKey = window.PublicKeyCredential.parseCreationOptionsFromJSON(registration.options);
+      publicKey.authenticatorSelection = {...publicKey.authenticatorSelection, authenticatorAttachment: 'cross-platform'};
+      publicKey.hints = ['hybrid'];
+      const credential = await navigator.credentials.create({publicKey});
+      if (!credential) throw new Error();
+      const {data, error} = await client.auth.passkey.verifyRegistration({
+        challengeId: registration.challenge_id,
+        credential: credential.toJSON(),
+      });
+      if (error || !data?.id) throw error ?? new Error();
+      passkeyMessage('Ключ зарегистрирован. Откройте дневник на iPhone и нажмите «Войти через Face ID».');
+    } catch (error) {
+      passkeyMessage(passkeyError(error, 'Ключ не зарегистрирован. Если окно не показало QR-код, выберите «Телефон или планшет» в параметрах окна.'));
+    } finally {
+      passkeyPhone.disabled = false;
       passkeyRegister.disabled = false;
     }
   });
